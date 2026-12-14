@@ -1,0 +1,27 @@
+import type { AppConfig } from './types';
+
+/**
+ * Base address of the Rete Italia CMS. Set EXPO_PUBLIC_CMS_URL in .env (see .env.example).
+ * Empty = demo mode: the app runs on the built-in sample content and the real streams below.
+ */
+export const CMS_URL = (process.env.EXPO_PUBLIC_CMS_URL ?? '').replace(/\/+$/, '');
+
+export const feedUrl = (name: 'config' | 'schedule' | 'notices' | 'podcasts' | 'nowplaying') =>
+  CMS_URL ? `${CMS_URL}/feed/${name}.json` : '';
+
+/** Used until the CMS answers, and whenever it can't be reached. */
+export const DEFAULT_CONFIG: AppConfig = {
+  liveAudioUrl: 'http://46.4.40.246:8062/stream',
+  liveVideoUrl: 'https://d3k8wzt41aflvx.cloudfront.net/RETEITALIATV/Live.m3u8',
+  timeZone: 'Australia/Melbourne',
+  defaultLanguage: 'en',
+  studio: {},
+  ads: { networkCode: '', units: { leaderboard: 'reteitalia/leaderboard', mrec: 'reteitalia/mrec', tower: 'reteitalia/tower' }, minRefreshSeconds: 30 },
+  banner: null,
+  reviews: [],
+  feedbackEndpoint: CMS_URL ? `${CMS_URL}/api/feedback` : '',
+  devicesEndpoint: CMS_URL ? `${CMS_URL}/api/devices` : '',
+};
+
+export const NOW_PLAYING_SECONDS = 20;
+export const BRAND = { green: '#00a651', greenDark: '#00853f', red: '#ed1c24', grey: '#d1d3d4' };

@@ -1,0 +1,132 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
+import { CMS_URL, DEFAULT_CONFIG, NOW_PLAYING_SECONDS, feedUrl } from './config';
+import { DEMO_NOTICES, DEMO_NOWPLAYING, DEMO_PODCASTS, DEMO_SCHEDULE } from './demo';
+import { load, save } from './storage';
+import type { AppConfig, Notice, NowPlaying, Podcast, Schedule } from './types';
+
+const REFRESH_MS = 10 * 60 * 1000;
+
+async function getJson<T>(url: string, timeoutMs = 10000): Promise<T> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error(`${res.status} ${url}`);
+    return (await res.json()) as T;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Fetch a feed, keep the last good copy on the device, and fall back to it (or demo content) when offline. */
+async function feed<T>(name: Parameters<typeof feedUrl>[0], demo: T): Promise<{ data: T; live: boolean }> {
+  const url = feedUrl(name);
+  if (!url) return { data: demo, live: false };
+  try {
+    const data = await getJson<T>(url);
+    save(`feed:${name}`, data);
+    return { data, live: true };
+  } catch {
+    return { data: await load<T>(`feed:${name}`, demo), live: false };
+  }
+}
+
+/** Accepts the CMS shape, or a raw Icecast status-json.xsl. */
+function normaliseNowPlaying(raw: any): NowPlaying {
+  if (raw?.icestats) {
+    const src = [].concat(raw.icestats.source ?? [])[0] as any;
+    const [artist, ...rest] = String(src?.title ?? '').split(' - ');
+    return { current: src?.title ? { artist: rest.length ? artist : '', title: rest.length ? rest.join(' - ') : artist } : null, recent: [], listeners: src?.listeners };
+  }
+  return { current: raw?.current ?? null, recent: Array.isArray(raw?.recent) ? raw.recent : [], listeners: raw?.listeners, override: raw?.override ?? null };
+}
+
+type Content = {
+  config: AppConfig;
+  schedule: Schedule;
+  notices: Notice[];
+  podcasts: Podcast[];
+  nowPlaying: NowPlaying;
+  demo: boolean;
+  loading: boolean;
+  refresh: () => Promise<void>;
+};
+const ContentContext = createContext<Content | null>(null);
+
+export function ContentProvider({ children }: { children: ReactNode }) {
+  const [config, setConfig] = useState<AppConfig>(DEFAULT_CONFIG);
+  const [schedule, setSchedule] = useState<Schedule>(DEMO_SCHEDULE);
+  const [notices, setNotices] = useState<Notice[]>(DEMO_NOTICES);
+  const [podcasts, setPodcasts] = useState<Podcast[]>(DEMO_PODCASTS);
+  const [nowPlaying, setNowPlaying] = useState<NowPlaying>(DEMO_NOWPLAYING);
+  const [demo, setDemo] = useState(!CMS_URL);
+  const [loading, setLoading] = useState(true);
+  const lastRefresh = useRef(0);
+
+  const refresh = useCallback(async () => {
+    lastRefresh.current = Date.now();
+    const [c, s, n, p] = await Promise.all([
+      feed<Partial<AppConfig>>('config', {}),
+      feed<Schedule>('schedule', DEMO_SCHEDULE),
+      feed<Notice[]>('notices', DEMO_NOTICES),
+      feed<Podcast[]>('podcasts', DEMO_PODCASTS),
+    ]);
+    // Empty values in the CMS config keep the built-in defaults (e.g. the stream URLs).
+    const merged = { ...DEFAULT_CONFIG };
+    for (const [k, v] of Object.entries(c.data)) if (v !== '' && v != null) (merged as any)[k] = v;
+    setConfig(merged);
+    setSchedule(s.data);
+    setNotices(n.data);
+    setPodcasts(p.data);
+    setDemo(!c.live && !s.live);
+    setLoading(false);
+  }, []);
+
+  const pollNowPlaying = useCallback(async () => {
+    const url = feedUrl('nowplaying');
+    if (!url) return;
+    try {
+      setNowPlaying(normaliseNowPlaying(await getJson(url, 8000)));
+    } catch {
+      /* keep the last song */
+    }
+  }, []);
+
+  useEffect(() => {
+    // Loading the feeds on start is the external sync this effect exists for.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    refresh();
+    pollNowPlaying();
+    let timer = setInterval(pollNowPlaying, NOW_PLAYING_SECONDS * 1000);
+    const sub = AppState.addEventListener('change', (state) => {
+      clearInterval(timer);
+      if (state === 'active') {
+        if (Date.now() - lastRefresh.current > REFRESH_MS) refresh();
+        pollNowPlaying();
+        timer = setInterval(pollNowPlaying, NOW_PLAYING_SECONDS * 1000);
+      }
+    });
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [refresh, pollNowPlaying]);
+
+  const value = useMemo(
+    () => ({ config, schedule, notices, podcasts, nowPlaying, demo, loading, refresh }),
+    [config, schedule, notices, podcasts, nowPlaying, demo, loading, refresh],
+  );
+  return <ContentContext.Provider value={value}>{children}</ContentContext.Provider>;
+}
+
+export function useContent() {
+  const ctx = useContext(ContentContext);
+  if (!ctx) throw new Error('useContent outside ContentProvider');
+  return ctx;
+}
+
+export async function postJson(url: string, body: unknown) {
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(String(res.status));
+}

@@ -1,0 +1,65 @@
+import NetInfo from '@react-native-community/netinfo';
+import * as Notifications from 'expo-notifications';
+import { useEffect, useRef } from 'react';
+import { useContent } from '@/lib/content';
+import { updateCarScreens } from '@/lib/car';
+import { pick } from '@/lib/i18n';
+import { prepareLive, preparePodcasts, reconnectNow, setLiveMetadata } from '@/lib/player';
+import { openNotificationLink, syncPushRegistration } from '@/lib/push';
+import { onAirAndNext } from '@/lib/schedule';
+import { useSettings } from '@/lib/settings';
+
+/** Keeps the player, car screens and push registration in step with the CMS content and settings. Renders nothing. */
+export function AppBridge() {
+  const { config, podcasts, schedule, nowPlaying } = useContent();
+  const { settings, ready } = useSettings();
+  const lang = settings.lang;
+  const onAir = onAirAndNext(schedule, config.timeZone).current;
+  const onAirTitle = onAir ? pick(lang, onAir[2], onAir[4]?.it?.title) : '';
+
+  // Player playlists + Android Auto / CarPlay browse screens.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      await prepareLive(config.liveAudioUrl);
+      await preparePodcasts(podcasts);
+      if (!cancelled) updateCarScreens(podcasts, lang, onAirTitle);
+    })().catch((e) => console.warn('Player setup failed', e));
+    return () => {
+      cancelled = true;
+    };
+  }, [config.liveAudioUrl, podcasts, lang, onAirTitle]);
+
+  // Lock screen / car display: song when the station sends one, otherwise the show on air.
+  useEffect(() => {
+    const song = nowPlaying.override || (nowPlaying.current ? [nowPlaying.current.artist, nowPlaying.current.title].filter(Boolean).join(' – ') : '');
+    setLiveMetadata(song || onAirTitle || 'Rete Italia', song ? onAirTitle || 'Rete Italia' : 'Rete Italia').catch(() => {});
+  }, [nowPlaying, onAirTitle]);
+
+  // Reconnect live radio as soon as the phone is back online.
+  const wasOffline = useRef(false);
+  useEffect(
+    () =>
+      NetInfo.addEventListener((s) => {
+        if (s.isConnected && wasOffline.current) reconnectNow();
+        wasOffline.current = s.isConnected === false;
+      }),
+    [],
+  );
+
+  // Push: register with the CMS (language + followed shows), and open the right tab on tap.
+  useEffect(() => {
+    if (!ready) return;
+    syncPushRegistration({
+      endpoint: config.devicesEndpoint, enabled: settings.notifyShows || settings.notifyNews,
+      lang, follows: settings.notifyShows ? settings.follows : [], news: settings.notifyNews,
+    });
+  }, [ready, config.devicesEndpoint, settings.notifyShows, settings.notifyNews, lang, settings.follows]);
+
+  const lastResponse = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    if (lastResponse) openNotificationLink(lastResponse.notification.request.content.data);
+  }, [lastResponse]);
+
+  return null;
+}

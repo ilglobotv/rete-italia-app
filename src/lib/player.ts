@@ -1,0 +1,201 @@
+/**
+ * Audio engine: live radio and podcast episodes through react-native-nitro-player.
+ * One player drives the app, the lock screen / notification controls, Android Auto and CarPlay.
+ * Everything here is module-level so it also works when a car starts the app without its phone screen.
+ */
+import { Image } from 'react-native';
+import { PlayerQueue, TrackPlayer, type TrackItem } from 'react-native-nitro-player';
+import { load, save } from './storage';
+import type { Episode, Podcast } from './types';
+
+export const LIVE_TRACK_ID = 'live';
+const LIVE_PLAYLIST_NAME = 'Rete Italia Live';
+const RETRY_SECONDS = [2, 4, 8, 16, 30, 30];
+
+export const artworkUri: string = Image.resolveAssetSource(require('../../assets/icon.png'))?.uri ?? '';
+
+let configured: Promise<void> | null = null;
+export function setupPlayer() {
+  configured ??= TrackPlayer.configure({
+    androidAutoEnabled: true,
+    carPlayEnabled: true,
+    showInNotification: true,
+    remoteSkipBackwardInterval: 15,
+    remoteSkipForwardInterval: 30,
+    androidAudioFocus: 'pause',
+  }).then(() => {
+    TrackPlayer.onPlaybackStateChange((state, reason) => {
+      if (state === 'playing') retryIndex = 0;
+      if (reason === 'error' && isLive()) scheduleReconnect();
+    });
+    TrackPlayer.onChangeTrack((track) => {
+      currentTrackId = track?.id ?? null;
+    });
+    TrackPlayer.onPlaybackProgressChange((position, duration) => {
+      if (currentTrackId && currentTrackId !== LIVE_TRACK_ID && duration > 0) rememberPosition(currentTrackId, position, duration);
+    });
+  });
+  return configured;
+}
+
+let currentTrackId: string | null = null;
+export const isLive = () => currentTrackId === LIVE_TRACK_ID;
+
+/** Reuse a playlist by name across launches (playlists persist natively), replacing its tracks. */
+async function playlistWith(name: string, tracks: TrackItem[], description?: string, artwork?: string) {
+  const existing = PlayerQueue.getAllPlaylists().find((p) => p.name === name);
+  if (existing) {
+    const same = existing.tracks.length === tracks.length && existing.tracks.every((t, i) => t.id === tracks[i].id && t.url === tracks[i].url);
+    if (same) {
+      await TrackPlayer.updateTracks(tracks);
+      return existing.id;
+    }
+    if (existing.tracks.length) await PlayerQueue.removeTracksFromPlaylist(existing.id, existing.tracks.map((t) => t.id));
+    await PlayerQueue.addTracksToPlaylist(existing.id, tracks);
+    return existing.id;
+  }
+  const id = await PlayerQueue.createPlaylist(name, description, artwork);
+  await PlayerQueue.addTracksToPlaylist(id, tracks);
+  return id;
+}
+
+/* ---------------- Live ---------------- */
+
+let liveUrl = '';
+let livePlaylistId: string | null = null;
+let liveMeta = { title: 'Rete Italia', artist: 'Live radio' };
+
+const liveTrack = (): TrackItem => ({
+  id: LIVE_TRACK_ID, url: liveUrl, title: liveMeta.title, artist: liveMeta.artist, album: 'Rete Italia', duration: 0, artwork: artworkUri,
+});
+
+/** Called whenever the CMS config arrives, so the car screens have the live stream ready before anyone opens the app. */
+export async function prepareLive(url: string) {
+  await setupPlayer();
+  liveUrl = url;
+  livePlaylistId = await playlistWith(LIVE_PLAYLIST_NAME, [liveTrack()], 'Live radio', artworkUri);
+  return livePlaylistId;
+}
+export const getLivePlaylistId = () => livePlaylistId;
+
+/** Always reloads, so listeners hear "now" rather than stale buffered audio. */
+export async function playLive() {
+  if (!livePlaylistId) return;
+  cancelReconnect();
+  await PlayerQueue.loadPlaylist(livePlaylistId, 0);
+  currentTrackId = LIVE_TRACK_ID;
+  await TrackPlayer.play();
+}
+
+/** Show and song on the lock screen, notification, Android Auto and CarPlay. */
+export async function setLiveMetadata(title: string, artist: string) {
+  if (title === liveMeta.title && artist === liveMeta.artist) return;
+  liveMeta = { title, artist };
+  if (liveUrl) await TrackPlayer.updateTracks([liveTrack()]).catch(() => {});
+}
+
+let retryIndex = 0;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+export let onReconnecting: (waiting: boolean) => void = () => {};
+export const setReconnectListener = (fn: (waiting: boolean) => void) => (onReconnecting = fn);
+
+function scheduleReconnect() {
+  if (retryTimer || retryIndex >= RETRY_SECONDS.length) {
+    if (retryIndex >= RETRY_SECONDS.length) onReconnecting(false);
+    return;
+  }
+  onReconnecting(true);
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    retryIndex++;
+    playLive().catch(scheduleReconnect);
+  }, RETRY_SECONDS[retryIndex] * 1000);
+}
+function cancelReconnect() {
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = null;
+  onReconnecting(false);
+}
+/** Call when the phone comes back online while live was playing. */
+export function reconnectNow() {
+  if (isLive()) {
+    retryIndex = 0;
+    playLive().catch(() => {});
+  }
+}
+
+/* ---------------- Podcasts ---------------- */
+
+const podcastPlaylists = new Map<string, string>();
+
+const episodeTrack = (p: Podcast, e: Episode): TrackItem => ({
+  id: `ep:${e.id}`, url: e.audioUrl, title: e.title, artist: p.title, album: p.author ?? 'Rete Italia',
+  duration: e.duration ?? 0, artwork: e.image || p.image || artworkUri,
+});
+
+/** Audio episodes of each show become a playlist, which Android Auto and CarPlay list too. */
+export async function preparePodcasts(podcasts: Podcast[]) {
+  await setupPlayer();
+  for (const p of podcasts) {
+    const tracks = p.episodes.filter((e) => e.type === 'audio' && e.audioUrl).map((e) => episodeTrack(p, e));
+    if (tracks.length) podcastPlaylists.set(p.id, await playlistWith(`podcast:${p.id}`, tracks, p.title, p.image));
+  }
+  return podcastPlaylists;
+}
+export const getPodcastPlaylistId = (podcastId: string) => podcastPlaylists.get(podcastId);
+
+export async function playEpisode(p: Podcast, e: Episode) {
+  cancelReconnect();
+  const playlistId = podcastPlaylists.get(p.id) ?? (await preparePodcasts([p])).get(p.id);
+  if (!playlistId) return;
+  const audio = p.episodes.filter((x) => x.type === 'audio' && x.audioUrl);
+  const index = Math.max(0, audio.findIndex((x) => x.id === e.id));
+  await PlayerQueue.loadPlaylist(playlistId, index);
+  currentTrackId = `ep:${e.id}`;
+  const saved = (await positions())[`ep:${e.id}`];
+  if (saved && !saved.done && saved.position > 5) await TrackPlayer.seek(saved.position);
+  await TrackPlayer.play();
+}
+
+/* ---------------- Resume positions ---------------- */
+
+type Positions = Record<string, { position: number; duration: number; done?: boolean }>;
+let positionCache: Positions | null = null;
+let lastSave = 0;
+export async function positions() {
+  positionCache ??= await load<Positions>('positions', {});
+  return positionCache;
+}
+function rememberPosition(trackId: string, position: number, duration: number) {
+  if (!positionCache) return void positions();
+  positionCache[trackId] = { position, duration, done: duration - position < 30 };
+  if (Date.now() - lastSave > 10000) {
+    lastSave = Date.now();
+    save('positions', positionCache);
+  }
+}
+
+/* ---------------- Sleep timer ---------------- */
+
+let sleepTimer: ReturnType<typeof setTimeout> | null = null;
+export let sleepEndsAt: number | null = null;
+
+export function setSleepTimer(minutes: number | null, onDone?: () => void) {
+  if (sleepTimer) clearTimeout(sleepTimer);
+  sleepTimer = null;
+  sleepEndsAt = null;
+  if (!minutes) return;
+  sleepEndsAt = Date.now() + minutes * 60000;
+  sleepTimer = setTimeout(async () => {
+    // Fade out over 8 seconds, then pause and restore the volume.
+    for (let v = 100; v >= 0; v -= 10) {
+      await TrackPlayer.setVolume(v).catch(() => {});
+      await new Promise((r) => setTimeout(r, 800));
+    }
+    await TrackPlayer.pause();
+    await TrackPlayer.setVolume(100);
+    sleepTimer = null;
+    sleepEndsAt = null;
+    onDone?.();
+  }, minutes * 60000);
+}

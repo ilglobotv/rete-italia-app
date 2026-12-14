@@ -1,0 +1,67 @@
+// Shapes of the JSON feeds published by the Rete Italia CMS (/feed/*.json).
+export type Lang = 'en' | 'it';
+export type Bilingual = { en?: string; it?: string };
+
+export interface AppConfig {
+  liveAudioUrl: string;
+  liveVideoUrl: string;
+  timeZone: string;
+  defaultLanguage: Lang;
+  studio: { phone?: string; sms?: string; whatsapp?: string };
+  ads: { networkCode: string; units: { leaderboard?: string; mrec?: string; tower?: string }; minRefreshSeconds?: number };
+  banner: { title: Bilingual; sub?: Bilingual; color?: string; image?: string; link?: string } | null;
+  reviews: { name: string; rating: number; text: string }[];
+  feedbackEndpoint?: string;
+  devicesEndpoint?: string;
+  publishedAt?: string;
+}
+
+/** [start "HH:MM", end "HH:MM", title, description, extra?] */
+export type Slot = [string, string, string, string?, SlotExtra?];
+export interface SlotExtra {
+  id?: string;
+  it?: { title?: string; desc?: string };
+  presenters?: string[];
+  color?: string;
+  image?: string;
+}
+export type Schedule = Partial<Record<'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun', Slot[]>>;
+
+export interface Notice {
+  title: string;
+  body: string;
+  date?: string;
+  link?: string;
+  pinned?: boolean;
+  it?: { title?: string; body?: string };
+}
+
+export interface Episode {
+  id: string;
+  title: string;
+  titleIt?: string;
+  description?: string;
+  published?: string;
+  duration?: number;
+  audioUrl: string;
+  mimeType?: string;
+  type: 'audio' | 'video';
+  image?: string;
+  featured?: boolean;
+}
+
+export interface Podcast {
+  id: string;
+  title: string;
+  titleIt?: string;
+  author?: string;
+  image?: string;
+  color?: string;
+  category?: string;
+  spotify?: string;
+  showId?: string;
+  episodes: Episode[];
+}
+
+export interface Song { artist: string; title: string; art?: string; at?: string }
+export interface NowPlaying { current: Song | null; recent: Song[]; listeners?: number; override?: string | null }
