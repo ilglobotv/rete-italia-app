@@ -58,7 +58,7 @@ The app is scaffolded and every screen from the web prototype is built: Live (li
 2. Connect to the CMS on the office network once it's running; check the five feeds, feedback and device registration end to end.
 3. iOS development build once the Apple account exists; CarPlay once the entitlement arrives.
 4. Store listings, screenshots (the prototype screenshots are a starting point), TestFlight and Play internal testing.
-5. Put the CMS online (hosting decision still open) and switch `EXPO_PUBLIC_CMS_URL` in `eas.json` to its https address for production builds.
+5. Backend: hosted on the website (decided 15 Dec 2026). The app reads `https://reteitalia.com.au/api/app` once the website change is deployed; `eas.json` preview and production builds already point there.
 
 ## Library choices
 

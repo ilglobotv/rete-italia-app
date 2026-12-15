@@ -1,7 +1,9 @@
 import type { AppConfig } from './types';
 
 /**
- * Base address of the Rete Italia CMS. Set EXPO_PUBLIC_CMS_URL in .env (see .env.example).
+ * Base address of the app backend, which is the Rete Italia website's API:
+ * https://reteitalia.com.au/api/app (backend/routes/app_feed.py in ilglobotv/reteitalia20260109).
+ * Set EXPO_PUBLIC_CMS_URL in .env (see .env.example).
  * Empty = demo mode: the app runs on the built-in sample content and the real streams below.
  */
 export const CMS_URL = (process.env.EXPO_PUBLIC_CMS_URL ?? '').replace(/\/+$/, '');
@@ -23,8 +25,8 @@ export const DEFAULT_CONFIG: AppConfig = {
   reviews: [],
   // Replays of finished shows (7 days), written by the catch-up job next to the recordings.
   catchupIndexUrl: 'https://d3k8wzt41aflvx.cloudfront.net/RETEITALIATV/catchup/index.json',
-  feedbackEndpoint: CMS_URL ? `${CMS_URL}/api/feedback` : '',
-  devicesEndpoint: CMS_URL ? `${CMS_URL}/api/devices` : '',
+  feedbackEndpoint: CMS_URL ? `${CMS_URL}/feedback` : '',
+  devicesEndpoint: CMS_URL ? `${CMS_URL}/devices` : '',
 };
 
 export const NOW_PLAYING_SECONDS = 20;
