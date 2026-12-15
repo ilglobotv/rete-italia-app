@@ -31,10 +31,11 @@ The app is scaffolded and every screen from the web prototype is built: Live (li
 - The CMS sends through Expo's push service, which forwards to Apple (APNs) and Google (FCM). Kinds planned in the CMS: a followed show is starting, a new episode of a followed show, station alerts. `data.link` opens Live, Podcasts, Timetable, Community or a web page.
 - One-time setup: `eas init` (project ID), an **APNs key** for iOS (EAS creates and stores it when you run `eas credentials` with the Apple account) and a **Firebase project** for Android (download `google-services.json` into the repo and upload the FCM V1 service-account key to EAS).
 
-### Background audio and the http stream
+### Background audio and the streams
 
-- iOS: `UIBackgroundModes: audio`. The live audio is plain `http://46.4.40.246:8062/stream`, so the app sets `NSAllowsArbitraryLoadsForMedia` (media only; everything else stays https). Apple accepts this, but an **https stream address** from the stream host would be cleaner and avoids questions at review.
-- Android: cleartext traffic is allowed for the same reason (and for the local CMS).
+- Listen plays the HTTPS audio-only rendition of the CloudFront stream (`Live_aac128.m3u8`, AAC 128k); Watch plays `Live.m3u8` (720/540/408p). Both https, so no stream exceptions are needed. The old Shoutcast `http://46.4.40.246:8062/stream` is no longer played; the CMS reads song titles from it for `nowplaying.json`.
+- The HLS window is only about 58 seconds and segments are deleted after a day, so there is no rewind or catch-up yet (MediaPackage time-shift or an S3 recorder would add it; the app already reads `dvrMinutes`).
+- iOS: `UIBackgroundModes: audio`. The only ATS exception left is local networking, for reaching the CMS on the office Wi-Fi during testing. Android allows cleartext for the same reason. Remove both once the CMS is online over https.
 
 ## What Julius needs to do
 
@@ -48,7 +49,7 @@ The app is scaffolded and every screen from the web prototype is built: Live (li
 | 6 | **Firebase project** for Android push | FCM | Free |
 | 7 | **Google Ad Manager**: network code, ad unit codes for leaderboard and MREC, and the app IDs for iOS and Android; set up the consent message under Privacy & messaging | Real ads and consent | — |
 | 8 | **Privacy policy URL** and support email | Both stores require them | — |
-| 9 | Ask the stream host for an **https** audio address, and whether the HLS video keeps a rewind window | Cleaner review; enables pause / restart show on video | — |
+| 9 | Decide on rewind / catch-up for the stream (MediaPackage time-shift or an S3 recorder) | Pause, restart show and catch-up | AWS costs |
 | 10 | Studio phone, SMS and WhatsApp numbers (in the CMS) | Talk to the studio buttons, Car mode | — |
 
 ## Next steps on our side

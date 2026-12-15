@@ -22,11 +22,9 @@ const config: ExpoConfig = {
     supportsTablet: true,
     infoPlist: {
       UIBackgroundModes: ['audio', 'remote-notification'],
-      // The live audio stream is plain http (http://46.4.40.246:8062/stream).
-      // This lets AVFoundation (the player) load it; every other request still needs https.
-      // NSAllowsLocalNetworking lets a development build reach the CMS on the office network.
+      // Both streams are https. NSAllowsLocalNetworking only lets a development build reach the CMS
+      // on the office network (http://<PC LAN IP>:8080); remove it once the CMS is online over https.
       NSAppTransportSecurity: {
-        NSAllowsArbitraryLoadsForMedia: true,
         NSAllowsLocalNetworking: true,
       },
       ITSAppUsesNonExemptEncryption: false,
@@ -51,7 +49,7 @@ const config: ExpoConfig = {
       { image: './assets/splash-icon.png', imageWidth: 220, backgroundColor: '#ffffff', dark: { backgroundColor: '#0c0b0d' } },
     ],
     [
-      // Android: the live audio stream and the local CMS are plain http.
+      // Android: the local CMS is plain http. Turn this off once the CMS is online over https.
       'expo-build-properties',
       { android: { usesCleartextTraffic: true } },
     ],

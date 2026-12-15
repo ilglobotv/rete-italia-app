@@ -11,7 +11,8 @@ export const feedUrl = (name: 'config' | 'schedule' | 'notices' | 'podcasts' | '
 
 /** Used until the CMS answers, and whenever it can't be reached. */
 export const DEFAULT_CONFIG: AppConfig = {
-  liveAudioUrl: 'http://46.4.40.246:8062/stream',
+  // HTTPS audio-only (AAC 128k) rendition of the same broadcast as the video.
+  liveAudioUrl: 'https://d3k8wzt41aflvx.cloudfront.net/RETEITALIATV/Live_aac128.m3u8',
   liveVideoUrl: 'https://d3k8wzt41aflvx.cloudfront.net/RETEITALIATV/Live.m3u8',
   timeZone: 'Australia/Melbourne',
   defaultLanguage: 'en',
