@@ -13,6 +13,7 @@ export interface AppConfig {
   ads: { networkCode: string; units: { leaderboard?: string; mrec?: string; tower?: string }; minRefreshSeconds?: number };
   banner: { title: Bilingual; sub?: Bilingual; color?: string; image?: string; link?: string } | null;
   reviews: { name: string; rating: number; text: string }[];
+  catchupIndexUrl?: string;
   feedbackEndpoint?: string;
   devicesEndpoint?: string;
   publishedAt?: string;
@@ -63,6 +64,17 @@ export interface Podcast {
   spotify?: string;
   showId?: string;
   episodes: Episode[];
+}
+
+/** One replay from the catch-up job's index.json (last 7 days). */
+export interface CatchupItem {
+  date: string; // station date, YYYY-MM-DD
+  from: string; // slot start, HH:MM
+  title: string;
+  titleIt?: string;
+  video?: string;
+  audio?: string;
+  image?: string;
 }
 
 export interface Song { artist: string; title: string; art?: string; at?: string }

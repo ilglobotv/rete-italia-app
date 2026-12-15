@@ -13,6 +13,16 @@ export function stationNow(timeZone: string, date = new Date()) {
   return { day: day < 0 ? 0 : day, minutes: Number(get('hour')) * 60 + Number(get('minute')) };
 }
 
+/** Station date (YYYY-MM-DD) of a timetable day this week (0 = Monday). */
+export function stationDate(timeZone: string, dayIndex: number, date = new Date()) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date).map((x) => [x.type, x.value]),
+  );
+  const d = new Date(Date.UTC(+p.year, +p.month - 1, +p.day));
+  d.setUTCDate(d.getUTCDate() + dayIndex - stationNow(timeZone, date).day);
+  return d.toISOString().slice(0, 10);
+}
+
 export const toMinutes = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
   return (h || 0) * 60 + (m || 0);

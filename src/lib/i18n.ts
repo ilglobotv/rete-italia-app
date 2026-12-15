@@ -27,7 +27,7 @@ const en = {
   nStopped: 'The stream stopped. Press play to try again.', nWifi: 'You are on mobile data, and video is set to Wi-Fi only. You can change this in Settings.',
   nSleepDone: 'Sleep timer: playback stopped.', demo: 'Demo content: the CMS is not connected yet.',
   shareText: 'Listening to {t} on Rete Italia', listenOnSpotify: 'Listen on Spotify', reviews: 'What listeners say',
-  videoEpisode: 'Video', audioEpisode: 'Audio',
+  videoEpisode: 'Video', audioEpisode: 'Audio', catchUp: 'Catch up', watchReplay: 'Watch',
 };
 type Dict = typeof en;
 
@@ -58,7 +58,7 @@ const it: Dict = {
   nStopped: 'Lo streaming si è interrotto. Premi play per riprovare.', nWifi: 'Sei su rete mobile e il video è impostato solo con Wi-Fi. Puoi cambiarlo nelle Impostazioni.',
   nSleepDone: 'Spegnimento: riproduzione interrotta.', demo: 'Contenuti di esempio: il CMS non è ancora collegato.',
   shareText: 'Sto ascoltando {t} su Rete Italia', listenOnSpotify: 'Ascolta su Spotify', reviews: 'Dicono di noi',
-  videoEpisode: 'Video', audioEpisode: 'Audio',
+  videoEpisode: 'Video', audioEpisode: 'Audio', catchUp: 'Riascolta', watchReplay: 'Guarda',
 };
 
 export const TEXT: Record<Lang, Dict> = { en, it };

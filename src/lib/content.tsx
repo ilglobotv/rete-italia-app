@@ -3,9 +3,11 @@ import { AppState } from 'react-native';
 import { CMS_URL, DEFAULT_CONFIG, NOW_PLAYING_SECONDS, feedUrl } from './config';
 import { DEMO_NOTICES, DEMO_NOWPLAYING, DEMO_PODCASTS, DEMO_SCHEDULE } from './demo';
 import { load, save } from './storage';
-import type { AppConfig, Notice, NowPlaying, Podcast, Schedule } from './types';
+import type { AppConfig, CatchupItem, Notice, NowPlaying, Podcast, Schedule } from './types';
 
 const REFRESH_MS = 10 * 60 * 1000;
+
+export const catchupKey = (date: string, from: string, title: string) => `${date}|${from}|${title}`;
 
 async function getJson<T>(url: string, timeoutMs = 10000): Promise<T> {
   const ctrl = new AbortController();
@@ -48,6 +50,8 @@ type Content = {
   notices: Notice[];
   podcasts: Podcast[];
   nowPlaying: NowPlaying;
+  /** Catch-up replays keyed by `date|from|title` (as the web prototype matches them to timetable slots). */
+  catchup: Map<string, CatchupItem>;
   demo: boolean;
   loading: boolean;
   refresh: () => Promise<void>;
@@ -60,6 +64,7 @@ export function ContentProvider({ children }: { children: ReactNode }) {
   const [notices, setNotices] = useState<Notice[]>(DEMO_NOTICES);
   const [podcasts, setPodcasts] = useState<Podcast[]>(DEMO_PODCASTS);
   const [nowPlaying, setNowPlaying] = useState<NowPlaying>(DEMO_NOWPLAYING);
+  const [catchup, setCatchup] = useState<Map<string, CatchupItem>>(new Map());
   const [demo, setDemo] = useState(!CMS_URL);
   const [loading, setLoading] = useState(true);
   const lastRefresh = useRef(0);
@@ -80,6 +85,11 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     setNotices(n.data);
     setPodcasts(p.data);
     setDemo(!c.live && !s.live);
+    if (merged.catchupIndexUrl) {
+      getJson<{ items?: CatchupItem[] }>(merged.catchupIndexUrl)
+        .then((j) => setCatchup(new Map((j.items ?? []).map((x) => [catchupKey(x.date, x.from, x.title), x]))))
+        .catch(() => {});
+    }
     setLoading(false);
   }, []);
 
@@ -114,8 +124,8 @@ export function ContentProvider({ children }: { children: ReactNode }) {
   }, [refresh, pollNowPlaying]);
 
   const value = useMemo(
-    () => ({ config, schedule, notices, podcasts, nowPlaying, demo, loading, refresh }),
-    [config, schedule, notices, podcasts, nowPlaying, demo, loading, refresh],
+    () => ({ config, schedule, notices, podcasts, nowPlaying, catchup, demo, loading, refresh }),
+    [config, schedule, notices, podcasts, nowPlaying, catchup, demo, loading, refresh],
   );
   return <ContentContext.Provider value={value}>{children}</ContentContext.Provider>;
 }

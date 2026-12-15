@@ -11,7 +11,7 @@ Built with Expo SDK 58 (React Native 0.88) and **development builds**. Expo Go c
 | Live radio | `react-native-nitro-player` (MIT). Background audio, lock screen and notification controls, headset buttons, Chromecast/AirPlay, Android Auto and CarPlay from one player. Always reconnects to "now" on play; retries after 2, 4, 8, 16, 30, 30 s and when the phone comes back online. Show and song go to the lock screen and the car display. |
 | Live video | `expo-video`, HLS. Listen / Watch switch carries on playing in the other format. Video on Wi-Fi only by default. Picture in picture. |
 | Podcasts | From the CMS `podcasts.json` (synced from Megaphone). Followed shows first with a "New" badge, resume where you left off, −15/+30 s, speed 0.8–2×, video episodes in a full-screen player, Listen on Spotify. Audio episodes also appear in Android Auto and CarPlay. |
-| Timetable | Day picker, "Today" and "On air" in station time (`Australia/Melbourne`), follow a show, Italian titles and presenters. |
+| Timetable | Day picker, "Today" and "On air" in station time (`Australia/Melbourne`), follow a show, Italian titles and presenters. Finished shows from the last 7 days get **Catch up** (audio) and **Watch** (video) buttons, from the catch-up job's `index.json`; Android Auto and CarPlay get a Catch up list too. |
 | Community | Notices from the CMS, pinned first. |
 | Feedback | Name, email, topic, 1–5 stars, message; posts to the CMS `/api/feedback` with the honeypot field. |
 | Settings | English / Italiano (defaults to the phone's language), text size, dark / light / match device, video on Wi-Fi only, autoplay, notifications. |

@@ -4,14 +4,14 @@ import { useEffect, useRef } from 'react';
 import { useContent } from '@/lib/content';
 import { updateCarScreens } from '@/lib/car';
 import { pick } from '@/lib/i18n';
-import { prepareLive, preparePodcasts, reconnectNow, setLiveMetadata } from '@/lib/player';
+import { prepareCatchupWeek, prepareLive, preparePodcasts, reconnectNow, setLiveMetadata } from '@/lib/player';
 import { openNotificationLink, syncPushRegistration } from '@/lib/push';
 import { onAirAndNext } from '@/lib/schedule';
 import { useSettings } from '@/lib/settings';
 
 /** Keeps the player, car screens and push registration in step with the CMS content and settings. Renders nothing. */
 export function AppBridge() {
-  const { config, podcasts, schedule, nowPlaying } = useContent();
+  const { config, podcasts, schedule, nowPlaying, catchup } = useContent();
   const { settings, ready } = useSettings();
   const lang = settings.lang;
   const onAir = onAirAndNext(schedule, config.timeZone).current;
@@ -23,12 +23,16 @@ export function AppBridge() {
     (async () => {
       await prepareLive(config.liveAudioUrl);
       await preparePodcasts(podcasts);
+      await prepareCatchupWeek([...catchup.values()], (x) => ({
+        title: pick(lang, x.title, x.titleIt),
+        subtitle: new Date(x.date + 'T12:00:00Z').toLocaleDateString(lang, { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + x.from,
+      }));
       if (!cancelled) updateCarScreens(podcasts, lang, onAirTitle);
     })().catch((e) => console.warn('Player setup failed', e));
     return () => {
       cancelled = true;
     };
-  }, [config.liveAudioUrl, podcasts, lang, onAirTitle]);
+  }, [config.liveAudioUrl, podcasts, catchup, lang, onAirTitle]);
 
   // Lock screen / car display: song when the station sends one, otherwise the show on air.
   useEffect(() => {

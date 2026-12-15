@@ -6,7 +6,7 @@
 import { Image } from 'react-native';
 import { PlayerQueue, TrackPlayer, type TrackItem } from 'react-native-nitro-player';
 import { load, save } from './storage';
-import type { Episode, Podcast } from './types';
+import type { CatchupItem, Episode, Podcast } from './types';
 
 export const LIVE_TRACK_ID = 'live';
 const LIVE_PLAYLIST_NAME = 'Rete Italia Live';
@@ -156,6 +156,41 @@ export async function playEpisode(p: Podcast, e: Episode) {
   if (saved && !saved.done && saved.position > 5) await TrackPlayer.seek(saved.position);
   await TrackPlayer.play();
 }
+
+/* ---------------- Catch-up ---------------- */
+
+/** Audio replay of a finished show (HLS VOD from the stream recordings). Resumes like a podcast. */
+export async function playCatchup(item: CatchupItem, title: string, subtitle: string) {
+  const url = item.audio || item.video;
+  if (!url) return;
+  cancelReconnect();
+  await setupPlayer();
+  const id = `cu:${item.date}:${item.from}`;
+  const playlistId = await playlistWith('catchup', [
+    { id, url, title, artist: subtitle, album: 'Rete Italia', duration: 0, artwork: item.image || artworkUri },
+  ], 'Catch-up');
+  await PlayerQueue.loadPlaylist(playlistId, 0);
+  currentTrackId = id;
+  const saved = (await positions())[id];
+  if (saved && !saved.done && saved.position > 5) await TrackPlayer.seek(saved.position);
+  await TrackPlayer.play();
+}
+
+/** All audio replays as one playlist (newest first), for the Catch-up screens in Android Auto and CarPlay. */
+let catchupWeekId: string | null = null;
+export async function prepareCatchupWeek(items: CatchupItem[], label: (x: CatchupItem) => { title: string; subtitle: string }) {
+  await setupPlayer();
+  const tracks: TrackItem[] = [...items]
+    .filter((x) => x.audio || x.video)
+    .sort((a, b) => `${b.date}${b.from}`.localeCompare(`${a.date}${a.from}`))
+    .map((x) => {
+      const { title, subtitle } = label(x);
+      return { id: `cu:${x.date}:${x.from}`, url: (x.audio || x.video)!, title, artist: subtitle, album: 'Rete Italia', duration: 0, artwork: x.image || artworkUri };
+    });
+  catchupWeekId = tracks.length ? await playlistWith('catchup-week', tracks, 'Catch-up') : null;
+  return catchupWeekId;
+}
+export const getCatchupWeekId = () => catchupWeekId;
 
 /* ---------------- Resume positions ---------------- */
 

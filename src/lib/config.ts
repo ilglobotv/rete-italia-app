@@ -21,6 +21,8 @@ export const DEFAULT_CONFIG: AppConfig = {
   ads: { networkCode: '', units: { leaderboard: 'reteitalia/leaderboard', mrec: 'reteitalia/mrec', tower: 'reteitalia/tower' }, minRefreshSeconds: 30 },
   banner: null,
   reviews: [],
+  // Replays of finished shows (7 days), written by the catch-up job next to the recordings.
+  catchupIndexUrl: 'https://d3k8wzt41aflvx.cloudfront.net/RETEITALIATV/catchup/index.json',
   feedbackEndpoint: CMS_URL ? `${CMS_URL}/api/feedback` : '',
   devicesEndpoint: CMS_URL ? `${CMS_URL}/api/devices` : '',
 };
