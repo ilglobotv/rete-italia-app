@@ -33,7 +33,7 @@ The app is scaffolded and every screen from the web prototype is built: Live (li
 
 ### Background audio and the streams
 
-- Listen plays the HTTPS audio-only rendition of the CloudFront stream (`Live_aac128.m3u8`, AAC 128k); Watch plays `Live.m3u8` (720/540/408p). Both https, so no stream exceptions are needed. The old Shoutcast `http://46.4.40.246:8062/stream` is no longer played; the CMS reads song titles from it for `nowplaying.json`.
+- Listen plays the HTTPS audio-only rendition of the CloudFront stream (`Live_aac128.m3u8`, AAC 128k); Watch plays moderntv channel42 (`https://globo.moderntv.eu/vlc/ip-channel/channel42.m3u8`; its server limits viewers by IP/country, to be confirmed with moderntv). Both https, so no stream exceptions are needed. The old Shoutcast `http://46.4.40.246:8062/stream` is no longer played; the CMS reads song titles from it for `nowplaying.json`.
 - The HLS window is only about 58 seconds and segments are deleted after a day, so there is no rewind or catch-up yet (MediaPackage time-shift or an S3 recorder would add it; the app already reads `dvrMinutes`).
 - iOS: `UIBackgroundModes: audio`. The only ATS exception left is local networking, for reaching the CMS on the office Wi-Fi during testing. Android allows cleartext for the same reason. Remove both once the CMS is online over https.
 

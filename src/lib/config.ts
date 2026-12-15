@@ -13,7 +13,8 @@ export const feedUrl = (name: 'config' | 'schedule' | 'notices' | 'podcasts' | '
 export const DEFAULT_CONFIG: AppConfig = {
   // HTTPS audio-only (AAC 128k) rendition of the same broadcast as the video.
   liveAudioUrl: 'https://d3k8wzt41aflvx.cloudfront.net/RETEITALIATV/Live_aac128.m3u8',
-  liveVideoUrl: 'https://d3k8wzt41aflvx.cloudfront.net/RETEITALIATV/Live.m3u8',
+  // moderntv channel42. Its server limits viewers by IP/country.
+  liveVideoUrl: 'https://globo.moderntv.eu/vlc/ip-channel/channel42.m3u8',
   timeZone: 'Australia/Melbourne',
   defaultLanguage: 'en',
   studio: {},
