@@ -67,4 +67,4 @@ eas.json            build profiles (development, preview, production)
 
 ## Before the first store build
 
-See [APP-PLAN.md](APP-PLAN.md): accounts, store IDs, CarPlay entitlement, push keys, Ad Manager IDs and the open questions.
+For test builds on your own phones see [SIDELOAD.md](SIDELOAD.md). For the stores see [APP-PLAN.md](APP-PLAN.md): accounts, store IDs, CarPlay entitlement, push keys, Ad Manager IDs and the open questions.

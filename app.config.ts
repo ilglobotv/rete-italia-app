@@ -6,6 +6,10 @@ const ANDROID_PACKAGE = process.env.ANDROID_PACKAGE ?? 'com.reteitalia.app';
 
 // Google Mobile Ads app IDs. The defaults are Google's public test IDs, which only ever show test ads.
 const ADMOB_IOS_APP_ID = process.env.ADMOB_IOS_APP_ID ?? 'ca-app-pub-3940256099942544~1458002511';
+// CarPlay needs Apple's CarPlay audio entitlement on the developer team. Until Apple grants it, iOS builds
+// that ask for it fail to sign, so it is off unless CARPLAY=1 (set it in eas.json once approved).
+const CARPLAY = process.env.CARPLAY === '1';
+
 const ADMOB_ANDROID_APP_ID = process.env.ADMOB_ANDROID_APP_ID ?? 'ca-app-pub-3940256099942544~3347511713';
 
 const config: ExpoConfig = {
@@ -58,7 +62,7 @@ const config: ExpoConfig = {
       'react-native-nitro-player',
       {
         android: { androidAutoEnabled: true, voiceSearchEnabled: true, castEnabled: true },
-        ios: { carPlayEnabled: true, castEnabled: true },
+        ios: { carPlayEnabled: CARPLAY, castEnabled: true },
       },
     ],
     ['expo-video', { supportsBackgroundPlayback: true, supportsPictureInPicture: true }],
