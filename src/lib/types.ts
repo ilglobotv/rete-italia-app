@@ -5,6 +5,8 @@ export type Bilingual = { en?: string; it?: string };
 export interface AppConfig {
   liveAudioUrl: string;
   liveVideoUrl: string;
+  /** Rewind window of the HLS video in minutes (0 = none). */
+  dvrMinutes?: number;
   timeZone: string;
   defaultLanguage: Lang;
   studio: { phone?: string; sms?: string; whatsapp?: string };
