@@ -21,14 +21,14 @@
       },
       "env": {
         "CARPLAY": "0",
-        "EXPO_PUBLIC_CMS_URL": "http://192.168.1.10:8080"
+        "EXPO_PUBLIC_CMS_URL": "https://reteitalia.com.au/api/app"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
         "CARPLAY": "0",
-        "EXPO_PUBLIC_CMS_URL": "https://cms.reteitalia.example"
+        "EXPO_PUBLIC_CMS_URL": "https://reteitalia.com.au/api/app"
       }
     }
   },

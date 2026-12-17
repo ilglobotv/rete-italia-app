@@ -13,15 +13,15 @@ Built with Expo SDK 58 (React Native 0.88) and **development builds**. Expo Go c
 | Podcasts | From the CMS `podcasts.json` (synced from Megaphone). Followed shows first with a "New" badge, resume where you left off, −15/+30 s, speed 0.8–2×, video episodes in a full-screen player, Listen on Spotify. Audio episodes also appear in Android Auto and CarPlay. |
 | Timetable | Day picker, "Today" and "On air" in station time (`Australia/Melbourne`), follow a show, Italian titles and presenters. Finished shows from the last 7 days get **Catch up** (audio) and **Watch** (video) buttons, from the catch-up job's `index.json`; Android Auto and CarPlay get a Catch up list too. |
 | Community | Notices from the CMS, pinned first. |
-| Feedback | Name, email, topic, 1–5 stars, message; posts to the CMS `/api/feedback` with the honeypot field. |
+| Feedback | Name, email, topic, 1–5 stars, message; posts to `/api/app/feedback` on the website with the honeypot field. |
 | Settings | English / Italiano (defaults to the phone's language), text size, dark / light / match device, video on Wi-Fi only, autoplay, notifications. |
 | Car mode | Big-button player that keeps the screen awake, for phones on a dash mount in cars without CarPlay / Android Auto. |
-| Push | `expo-notifications` through Expo's push service (APNs + FCM). The device registers with the CMS `/api/devices` with its language and followed shows. Tapping a notification opens the tab in `data.link`. |
+| Push | `expo-notifications` through Expo's push service (APNs + FCM). The device registers with `/api/app/devices` on the website with its language and followed shows. Tapping a notification opens the tab in `data.link`. |
 | Ads | Google Ad Manager through `react-native-google-mobile-ads`: leaderboard (320×50, 728×90 on tablets) and MREC (300×250). Google's consent form runs first. Without a network code the app shows sized placeholders in demo mode and nothing otherwise. |
 
-## Content: the CMS
+## Content: the website backend
 
-Everything the station edits comes from the CMS as JSON:
+Everything the station edits comes from the Rete Italia website's API (`https://reteitalia.com.au/api/app`, code in `backend/routes/app_feed.py` of `ilglobotv/reteitalia20260109`). The timetable is the website's palinsesto, read live; notices, push, feedback, podcasts curation, banner and ads are edited at `https://reteitalia.com.au/admin/app`. Feeds:
 
 | Feed | Used for |
 |---|---|
@@ -31,7 +31,7 @@ Everything the station edits comes from the CMS as JSON:
 | `/feed/podcasts.json` | Podcasts tab, Android Auto, CarPlay |
 | `/feed/nowplaying.json` | Song now and recently played (polled every 20 s while the app is open) |
 
-Set the CMS address in `.env` (copy `.env.example`). While the CMS runs on a PC, use that PC's **network address** (for example `http://192.168.1.10:8080`), because on a phone `localhost` means the phone. Leave it empty to run on the built-in sample content. The last good copy of every feed is kept on the phone, so the app still works offline or while the CMS is down. The live stream URLs are built in as defaults, so the radio plays even before the CMS is reachable.
+Set the backend address in `.env` (copy `.env.example`): `https://reteitalia.com.au/api/app`. To test against the website backend running on a PC, use that PC's **network address** (for example `http://192.168.1.10:8001/api/app`), because on a phone `localhost` means the phone. Leave it empty to run on the built-in sample content. The last good copy of every feed is kept on the phone, so the app still works offline or while the CMS is down. The live stream URLs are built in as defaults, so the radio plays even before the CMS is reachable.
 
 ## Run it
 
