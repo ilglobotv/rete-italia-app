@@ -9,7 +9,7 @@ No app store needed. EAS builds the app in the cloud and gives you a link (and a
    ```
    npm install
    npx eas-cli@latest login        # free Expo account
-   npx eas-cli@latest init         # creates the Expo project; commit the change it makes
+   # (the Expo project is already linked in app.config.ts, so no `eas init` needed)
    ```
 3. Find your PC's Wi-Fi address (`ipconfig`, the IPv4 line, e.g. 192.168.1.23). Put it in:
    - `eas.json` → `preview` → `EXPO_PUBLIC_CMS_URL`, e.g. `http://192.168.1.23:8080`

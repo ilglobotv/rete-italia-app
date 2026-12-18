@@ -41,7 +41,7 @@ Prerequisites: Node 20+, a free Expo account, and either a phone or an emulator.
 npm install
 cp .env.example .env            # then set EXPO_PUBLIC_CMS_URL
 npx eas-cli@latest login
-npx eas-cli@latest init         # once: creates the Expo project and its ID (needed for push)
+# the Expo project (il-globo) is already linked in app.config.ts
 npx eas-cli@latest build --profile development --platform android   # or ios
 # install the build on the phone from the link EAS gives you, then:
 npm start

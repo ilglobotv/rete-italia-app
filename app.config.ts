@@ -14,7 +14,8 @@ const ADMOB_ANDROID_APP_ID = process.env.ADMOB_ANDROID_APP_ID ?? 'ca-app-pub-394
 
 const config: ExpoConfig = {
   name: 'Rete Italia',
-  slug: 'rete-italia',
+  // Must match the project on expo.dev.
+  slug: 'il-globo',
   scheme: 'reteitalia',
   version: '1.0.0',
   orientation: 'default',
@@ -84,8 +85,8 @@ const config: ExpoConfig = {
   ],
   experiments: { typedRoutes: true },
   extra: {
-    // Filled in by `eas init`. Push tokens need it.
-    eas: { projectId: process.env.EAS_PROJECT_ID },
+    // The project on expo.dev (EAS builds and push tokens need it).
+    eas: { projectId: 'ce0b47e9-8a14-47cf-bf44-8bddea0f5385' },
   },
 };
 
