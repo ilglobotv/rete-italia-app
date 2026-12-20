@@ -80,6 +80,8 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     // Empty values in the CMS config keep the built-in defaults (e.g. the stream URLs).
     const merged = { ...DEFAULT_CONFIG };
     for (const [k, v] of Object.entries(c.data)) if (v !== '' && v != null) (merged as any)[k] = v;
+    // Streams must be https (iOS refuses plain http, and an http URL here once replaced the working stream).
+    for (const k of ['liveAudioUrl', 'liveVideoUrl'] as const) if (!/^https:\/\//i.test(merged[k])) merged[k] = DEFAULT_CONFIG[k];
     setConfig(merged);
     setSchedule(s.data);
     setNotices(n.data);

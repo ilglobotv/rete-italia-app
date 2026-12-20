@@ -14,6 +14,12 @@ import { LIVE_TRACK_ID, playLive, setReconnectListener, setSleepTimer, sleepEnds
 import { minutesLeft, onAirAndNext } from '@/lib/schedule';
 import { useSettings } from '@/lib/settings';
 
+/** ISO time from the song feed as HH:MM in station time; other text is shown as sent. */
+function songTime(at: string, timeZone: string) {
+  const d = new Date(at);
+  return isNaN(d.getTime()) ? at : d.toLocaleTimeString('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' });
+}
+
 export default function LiveScreen() {
   const { config, schedule, nowPlaying, demo, refresh } = useContent();
   const { t, colors, settings, toggleFollow } = useSettings();
@@ -183,7 +189,7 @@ export default function LiveScreen() {
         <Card>
           <T bold>{t('recent')}</T>
           {nowPlaying.recent.slice(0, 8).map((s, i) => (
-            <T key={i} muted size={14}>{s.at ? `${s.at}  ` : ''}{s.artist} – {s.title}</T>
+            <T key={i} muted size={14}>{s.at ? `${songTime(s.at, config.timeZone)}  ` : ''}{s.artist} – {s.title}</T>
           ))}
         </Card>
       )}
