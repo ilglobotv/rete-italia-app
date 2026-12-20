@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, Share, StyleSheet, View } from 'react-native';
 import { TrackPlayer, useNowPlaying, useOnPlaybackStateChange } from 'react-native-nitro-player';
+import { AdSlot } from '@/components/AdSlot';
 import { LiveVideo } from '@/components/LiveVideo';
 import { Button, Card, Chip, Page, T, styles as ui } from '@/components/ui';
 import { useContent } from '@/lib/content';
@@ -86,7 +87,7 @@ export default function LiveScreen() {
   const banner = config.banner;
 
   return (
-    <Page refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await refresh(); setRefreshing(false); }} />}>
+    <Page mrec={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await refresh(); setRefreshing(false); }} />}>
       {demo && <T muted size={12}>{t('demo')}</T>}
 
       <View style={[ui.row, { justifyContent: 'center' }]}>
@@ -96,11 +97,11 @@ export default function LiveScreen() {
 
       {mode === 'watch' ? (
         <LiveVideo url={config.liveVideoUrl} playing={videoPlaying} onError={() => setVideoPlaying(false)} />
-      ) : (
-        <Card style={{ alignItems: 'center', paddingVertical: 20 }}>
-          <Image source={require('../../../assets/images/logo-wide.png')} style={{ width: 220, height: 102 }} contentFit="contain" />
-        </Card>
-      )}
+      ) : current?.[4]?.image ? (
+        // Listen: the show's tile when it has one. The logo is already in the header, so no second logo here.
+        <Image source={{ uri: current[4].image }} style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 12 }} contentFit="cover"
+          accessibilityLabel={title} />
+      ) : null}
 
       <Card>
         <View style={ui.row}>
@@ -136,6 +137,9 @@ export default function LiveScreen() {
           </T>
         )}
       </Card>
+
+      {/* MREC right under the player, where it's seen without scrolling far. */}
+      <AdSlot kind="mrec" />
 
       {banner && (
         <Pressable disabled={!banner.link} onPress={() => banner.link && Linking.openURL(banner.link)}>
