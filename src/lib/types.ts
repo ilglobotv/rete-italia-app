@@ -5,6 +5,8 @@ export type Bilingual = { en?: string; it?: string };
 export interface AppConfig {
   liveAudioUrl: string;
   liveVideoUrl: string;
+  /** Second audio source, tried when the main one fails. */
+  liveAudioBackupUrl?: string;
   /** Rewind window of the HLS video in minutes (0 = none). */
   dvrMinutes?: number;
   timeZone: string;

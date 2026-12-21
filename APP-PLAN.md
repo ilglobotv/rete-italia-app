@@ -33,9 +33,12 @@ The app is scaffolded and every screen from the web prototype is built: Live (li
 
 ### Background audio and the streams
 
-- Listen plays the HTTPS audio-only rendition of the CloudFront stream (`Live_aac128.m3u8`, AAC 128k); Watch plays `Live.m3u8` (720/540/408p). Both https, so no stream exceptions are needed. The old Shoutcast `http://46.4.40.246:8062/stream` is no longer played; the CMS reads song titles from it for `nowplaying.json`.
-- The HLS window is only about 58 seconds and segments are deleted after a day, so there is no rewind or catch-up yet (MediaPackage time-shift or an S3 recorder would add it; the app already reads `dvrMinutes`).
-- iOS: `UIBackgroundModes: audio`. The only ATS exception left is local networking, for reaching the CMS on the office Wi-Fi during testing. Android allows cleartext for the same reason. Remove both once the CMS is online over https.
+- **Listen plays the Shoutcast stream** `http://46.4.40.246:8062/stream`, the most reliable source (Julius, 21 Dec 2026). If it fails, the app retries and alternates with the HTTPS CloudFront audio (`Live_aac128.m3u8`), so one source being down doesn't stop the radio. Pressing play, or the phone coming back online, starts from Shoutcast again.
+- **Watch** plays the CloudFront video `Live.m3u8` (720/540/408p).
+- **iPhone and plain http:** the app sets `NSAllowsArbitraryLoadsForMedia`, which lets the audio player load http streams while every other request still needs https. Apple accepts this for streaming apps; if review asks, the reason is "live radio stream served only over http by the broadcaster's Shoutcast server". An https address on the Shoutcast server would remove the exception.
+- The website's App admin can change the audio address; a bare Shoutcast address gets `/stream` added. Video must be https.
+- The HLS window is only about 58 seconds, so there is no live rewind; catch-up covers the last 7 days.
+- Android allows cleartext traffic for the same reason.
 
 ## What Julius needs to do
 

@@ -62,6 +62,8 @@ async function playlistWith(name: string, tracks: TrackItem[], description?: str
 /* ---------------- Live ---------------- */
 
 let liveUrl = '';
+let mainUrl = '';
+let backupUrl = '';
 let livePlaylistId: string | null = null;
 let liveMeta = { title: 'Rete Italia', artist: 'Live radio' };
 
@@ -70,8 +72,10 @@ const liveTrack = (): TrackItem => ({
 });
 
 /** Called whenever the CMS config arrives, so the car screens have the live stream ready before anyone opens the app. */
-export async function prepareLive(url: string) {
+export async function prepareLive(url: string, backup = '') {
   await setupPlayer();
+  mainUrl = url;
+  backupUrl = backup && backup !== url ? backup : '';
   liveUrl = url;
   livePlaylistId = await playlistWith(LIVE_PLAYLIST_NAME, [liveTrack()], 'Live radio', artworkUri);
   return livePlaylistId;
@@ -81,6 +85,10 @@ export const getLivePlaylistId = () => livePlaylistId;
 /** Always reloads, so listeners hear "now" rather than stale buffered audio. */
 export async function playLive() {
   if (!livePlaylistId) return;
+  if (!retryTimer && retryIndex === 0 && liveUrl !== mainUrl && mainUrl) {
+    liveUrl = mainUrl;
+    livePlaylistId = await playlistWith(LIVE_PLAYLIST_NAME, [liveTrack()], 'Live radio', artworkUri);
+  }
   cancelReconnect();
   await PlayerQueue.loadPlaylist(livePlaylistId, 0);
   currentTrackId = LIVE_TRACK_ID;
@@ -105,9 +113,14 @@ function scheduleReconnect() {
     return;
   }
   onReconnecting(true);
-  retryTimer = setTimeout(() => {
+  retryTimer = setTimeout(async () => {
     retryTimer = null;
     retryIndex++;
+    // Alternate between the main stream and the backup, so one source being down doesn't stop the radio.
+    if (backupUrl) {
+      liveUrl = retryIndex % 2 === 1 ? backupUrl : mainUrl;
+      livePlaylistId = await playlistWith(LIVE_PLAYLIST_NAME, [liveTrack()], 'Live radio', artworkUri).catch(() => livePlaylistId);
+    }
     playLive().catch(scheduleReconnect);
   }, RETRY_SECONDS[retryIndex] * 1000);
 }

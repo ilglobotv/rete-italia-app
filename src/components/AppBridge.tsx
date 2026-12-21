@@ -21,7 +21,7 @@ export function AppBridge() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      await prepareLive(config.liveAudioUrl);
+      await prepareLive(config.liveAudioUrl, config.liveAudioBackupUrl);
       await preparePodcasts(podcasts);
       await prepareCatchupWeek([...catchup.values()], (x) => ({
         title: pick(lang, x.title, x.titleIt),
@@ -32,7 +32,7 @@ export function AppBridge() {
     return () => {
       cancelled = true;
     };
-  }, [config.liveAudioUrl, podcasts, catchup, lang, onAirTitle]);
+  }, [config.liveAudioUrl, config.liveAudioBackupUrl, podcasts, catchup, lang, onAirTitle]);
 
   // Lock screen / car display: song when the station sends one, otherwise the show on air.
   useEffect(() => {

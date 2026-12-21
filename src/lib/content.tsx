@@ -80,8 +80,10 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     // Empty values in the CMS config keep the built-in defaults (e.g. the stream URLs).
     const merged = { ...DEFAULT_CONFIG };
     for (const [k, v] of Object.entries(c.data)) if (v !== '' && v != null) (merged as any)[k] = v;
-    // Streams must be https (iOS refuses plain http, and an http URL here once replaced the working stream).
-    for (const k of ['liveAudioUrl', 'liveVideoUrl'] as const) if (!/^https:\/\//i.test(merged[k])) merged[k] = DEFAULT_CONFIG[k];
+    // Audio may be http (Shoutcast; the app allows plain http for media). A bare Shoutcast address gets its /stream path.
+    if (!/^https?:\/\//i.test(merged.liveAudioUrl)) merged.liveAudioUrl = DEFAULT_CONFIG.liveAudioUrl;
+    else if (/^https?:\/\/[^/]+\/?$/i.test(merged.liveAudioUrl)) merged.liveAudioUrl = merged.liveAudioUrl.replace(/\/?$/, '/stream');
+    if (!/^https:\/\//i.test(merged.liveVideoUrl)) merged.liveVideoUrl = DEFAULT_CONFIG.liveVideoUrl;
     setConfig(merged);
     setSchedule(s.data);
     setNotices(n.data);
