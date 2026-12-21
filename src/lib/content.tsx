@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { CMS_URL, DEFAULT_CONFIG, NOW_PLAYING_SECONDS, feedUrl } from './config';
+import { findCover } from './cover';
 import { DEMO_NOTICES, DEMO_NOWPLAYING, DEMO_PODCASTS, DEMO_SCHEDULE } from './demo';
 import { load, save } from './storage';
 import type { AppConfig, CatchupItem, Notice, NowPlaying, Podcast, Schedule } from './types';
@@ -101,7 +102,9 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     const url = feedUrl('nowplaying');
     if (!url) return;
     try {
-      setNowPlaying(normaliseNowPlaying(await getJson(url, 8000)));
+      const np = normaliseNowPlaying(await getJson(url, 8000));
+      if (np.current && !np.current.art) np.current = { ...np.current, art: await findCover(np.current.artist, np.current.title) };
+      setNowPlaying(np);
     } catch {
       /* keep the last song */
     }

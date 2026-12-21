@@ -136,7 +136,14 @@ export default function LiveScreen() {
           </Pressable>
         </View>
         {reconnecting && <T muted size={13} style={{ textAlign: 'center' }}>{t('nReconnecting')}</T>}
-        {!!song && <T size={14} style={{ textAlign: 'center' }}>♪ {song}</T>}
+        {!!song && (
+          <View style={[ui.row, { justifyContent: 'center' }]}>
+            {!nowPlaying.override && !!nowPlaying.current?.art && (
+              <Image source={{ uri: nowPlaying.current.art }} style={{ width: 56, height: 56, borderRadius: 6 }} accessibilityIgnoresInvertColors />
+            )}
+            <T size={14} style={{ flexShrink: 1 }}>♪ {song}</T>
+          </View>
+        )}
         {next && (
           <T muted size={13} style={{ textAlign: 'center' }}>
             {t('upNext')}: {next[0]}{nextTomorrow ? ` (${t('tomorrow')})` : ''} · {pick(lang, next[2], next[4]?.it?.title)}

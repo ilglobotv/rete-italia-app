@@ -2,6 +2,7 @@ import { Stack } from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppBridge } from '@/components/AppBridge';
+import { LaunchAd } from '@/components/LaunchAd';
 import { ContentProvider } from '@/lib/content';
 import { setupPlayer } from '@/lib/player';
 import { SettingsProvider, useSettings } from '@/lib/settings';
@@ -23,6 +24,7 @@ function RootStack() {
         <Stack.Screen name="settings" options={{ presentation: 'modal', title: t('settings') }} />
         <Stack.Screen name="car" options={{ presentation: 'fullScreenModal', headerShown: false }} />
       </Stack>
+      <LaunchAd />
     </>
   );
 }

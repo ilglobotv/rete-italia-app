@@ -37,7 +37,8 @@ export function AppBridge() {
   // Lock screen / car display: song when the station sends one, otherwise the show on air.
   useEffect(() => {
     const song = nowPlaying.override || (nowPlaying.current ? [nowPlaying.current.artist, nowPlaying.current.title].filter(Boolean).join(' – ') : '');
-    setLiveMetadata(song || onAirTitle || 'Rete Italia', song ? onAirTitle || 'Rete Italia' : 'Rete Italia').catch(() => {});
+    const art = !nowPlaying.override ? nowPlaying.current?.art ?? '' : '';
+    setLiveMetadata(song || onAirTitle || 'Rete Italia', song ? onAirTitle || 'Rete Italia' : 'Rete Italia', art).catch(() => {});
   }, [nowPlaying, onAirTitle]);
 
   // Reconnect live radio as soon as the phone is back online.

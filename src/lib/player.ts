@@ -65,10 +65,10 @@ let liveUrl = '';
 let mainUrl = '';
 let backupUrl = '';
 let livePlaylistId: string | null = null;
-let liveMeta = { title: 'Rete Italia', artist: 'Live radio' };
+let liveMeta = { title: 'Rete Italia', artist: 'Live radio', art: '' };
 
 const liveTrack = (): TrackItem => ({
-  id: LIVE_TRACK_ID, url: liveUrl, title: liveMeta.title, artist: liveMeta.artist, album: 'Rete Italia', duration: 0, artwork: artworkUri,
+  id: LIVE_TRACK_ID, url: liveUrl, title: liveMeta.title, artist: liveMeta.artist, album: 'Rete Italia', duration: 0, artwork: liveMeta.art || artworkUri,
 });
 
 /** Called whenever the CMS config arrives, so the car screens have the live stream ready before anyone opens the app. */
@@ -96,9 +96,9 @@ export async function playLive() {
 }
 
 /** Show and song on the lock screen, notification, Android Auto and CarPlay. */
-export async function setLiveMetadata(title: string, artist: string) {
-  if (title === liveMeta.title && artist === liveMeta.artist) return;
-  liveMeta = { title, artist };
+export async function setLiveMetadata(title: string, artist: string, art = '') {
+  if (title === liveMeta.title && artist === liveMeta.artist && art === liveMeta.art) return;
+  liveMeta = { title, artist, art };
   if (liveUrl) await TrackPlayer.updateTracks([liveTrack()]).catch(() => {});
 }
 

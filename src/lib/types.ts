@@ -12,7 +12,14 @@ export interface AppConfig {
   timeZone: string;
   defaultLanguage: Lang;
   studio: { phone?: string; sms?: string; whatsapp?: string };
-  ads: { networkCode: string; units: { leaderboard?: string; mrec?: string; tower?: string }; minRefreshSeconds?: number };
+  ads: {
+    networkCode: string;
+    /** launch = full-screen ad when the app opens (Ad Manager "app open" unit). */
+    units: { leaderboard?: string; mrec?: string; tower?: string; launch?: string };
+    minRefreshSeconds?: number;
+    /** Show the launch ad at most once every this many hours (default 4). */
+    launchEveryHours?: number;
+  };
   banner: { title: Bilingual; sub?: Bilingual; color?: string; image?: string; link?: string } | null;
   reviews: { name: string; rating: number; text: string }[];
   catchupIndexUrl?: string;
