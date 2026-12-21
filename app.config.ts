@@ -58,7 +58,19 @@ const config: ExpoConfig = {
     [
       // Android: the Shoutcast live audio is plain http.
       'expo-build-properties',
-      { android: { usesCleartextTraffic: true } },
+      {
+        android: {
+          usesCleartextTraffic: true,
+          // R8 (on by default for release builds since SDK 58) can strip the WorkManager/Room database constructor,
+          // and the APK then dies at launch before any JS runs. WorkManager comes in through Google Mobile Ads and
+          // expo-notifications. Same fix as the Il Globo app (22 Dec 2026).
+          extraProguardRules: [
+            '-keep class * extends androidx.room.RoomDatabase { <init>(); }',
+            '-keep class androidx.work.impl.WorkDatabase_Impl { *; }',
+            '-keep class androidx.work.impl.** { *; }',
+          ].join('\n'),
+        },
+      },
     ],
     [
       // Background audio, lock screen and notification controls, Android Auto and CarPlay.
