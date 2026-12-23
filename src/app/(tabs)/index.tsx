@@ -3,7 +3,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, Share, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Linking, Pressable, RefreshControl, Share, StyleSheet, View } from 'react-native';
 import { TrackPlayer, useNowPlaying, useOnPlaybackStateChange } from 'react-native-nitro-player';
 import { AdSlot } from '@/components/AdSlot';
 import { LiveVideo } from '@/components/LiveVideo';
@@ -14,14 +14,11 @@ import { LIVE_TRACK_ID, playLive, setReconnectListener, setSleepTimer, sleepEnds
 import { minutesLeft, onAirAndNext } from '@/lib/schedule';
 import { useSettings } from '@/lib/settings';
 
-/** ISO time from the song feed as HH:MM in station time; other text is shown as sent. */
-function songTime(at: string, timeZone: string) {
-  const d = new Date(at);
-  return isNaN(d.getTime()) ? at : d.toLocaleTimeString('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' });
-}
+const ROTATE_MS = 8000;
+const logo = require('../../../assets/images/logo-512.png');
 
 export default function LiveScreen() {
-  const { config, schedule, nowPlaying, demo, refresh } = useContent();
+  const { config, schedule, nowPlaying, demo, loading, refresh } = useContent();
   const { t, colors, settings, toggleFollow } = useSettings();
   const lang = settings.lang;
   const [mode, setMode] = useState<'listen' | 'watch'>('listen');
@@ -44,7 +41,8 @@ export default function LiveScreen() {
 
   const { current, next, nextTomorrow, minutes } = onAirAndNext(schedule, config.timeZone);
   const showId = current?.[4]?.id;
-  const title = current ? pick(lang, current[2], current[4]?.it?.title) : 'Rete Italia';
+  // Nothing until the timetable has loaded, rather than placeholder text.
+  const title = current ? pick(lang, current[2], current[4]?.it?.title) : loading ? '' : 'Rete Italia';
   const desc = current ? pick(lang, current[3], current[4]?.it?.desc) : '';
   const presenters = current?.[4]?.presenters?.join(', ');
 
@@ -73,7 +71,8 @@ export default function LiveScreen() {
     if (next === 'watch') {
       if (audioPlaying) await TrackPlayer.pause();
       setMode('watch');
-      if (wasPlaying && (await canPlayVideo())) setVideoPlaying(true);
+      // The video has no separate play button, so it starts as soon as Watch is chosen.
+      if (await canPlayVideo()) setVideoPlaying(true);
     } else {
       setVideoPlaying(false);
       setMode('listen');
@@ -83,9 +82,26 @@ export default function LiveScreen() {
 
   const sleepOptions: { label: string; minutes: number | null }[] = [
     { label: t('sleepOff'), minutes: null },
-    ...[15, 30, 45, 60].map((m) => ({ label: `${m} ${t('min')}`, minutes: m })),
+    ...[15, 30, 60].map((m) => ({ label: `${m} ${t('min')}`, minutes: m })),
     ...(current ? [{ label: t('sleepEnd'), minutes: minutesLeft(current, minutes) }] : []),
   ];
+  // Listen: the player box alternates between the programme on air and the album cover of the song playing.
+  const cover = !nowPlaying.override ? nowPlaying.current?.art ?? '' : '';
+  const [coverTurn, setCoverTurn] = useState(false);
+  const [fade] = useState(() => new Animated.Value(1));
+  const rotating = !!cover && mode === 'listen';
+  const showCover = rotating && coverTurn;
+  useEffect(() => {
+    if (!rotating) return;
+    const id = setInterval(() => {
+      Animated.timing(fade, { toValue: 0, duration: 300, useNativeDriver: true }).start(() => {
+        setCoverTurn((c) => !c);
+        Animated.timing(fade, { toValue: 1, duration: 300, useNativeDriver: true }).start();
+      });
+    }, ROTATE_MS);
+    return () => clearInterval(id);
+  }, [rotating, fade]);
+
   const [sleepChoice, setSleepChoice] = useState<string>(sleepEndsAt ? '' : t('sleepOff'));
 
   const studio = config.studio;
@@ -101,49 +117,57 @@ export default function LiveScreen() {
         <Chip label={t('watch')} active={mode === 'watch'} onPress={() => switchMode('watch')} />
       </View>
 
-      {mode === 'watch' ? (
-        <LiveVideo url={config.liveVideoUrl} playing={videoPlaying} onError={() => setVideoPlaying(false)} />
-      ) : current?.[4]?.image ? (
-        // Listen: the show's tile when it has one. The logo is already in the header, so no second logo here.
-        <Image source={{ uri: current[4].image }} style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 12 }} contentFit="cover"
-          accessibilityLabel={title} />
-      ) : null}
-
       <Card>
-        <View style={ui.row}>
-          <View style={[styles.pill, { backgroundColor: colors.red }]}><T bold size={11} style={{ color: '#fff' }}>● {t('livePill')}</T></View>
-          <T muted size={13}>{t('onAirNow')}</T>
-        </View>
-        <View style={[ui.row, { alignItems: 'flex-start' }]}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <T bold size={20}>{title}</T>
-            {!!desc && <T muted>{desc}</T>}
-            {!!presenters && <T muted size={13}>{presenters}</T>}
-          </View>
-          {!!showId && (
-            <Pressable onPress={() => toggleFollow(showId)} accessibilityRole="button"
-              accessibilityLabel={settings.follows.includes(showId) ? t('following') : t('follow')} hitSlop={10}>
-              <Ionicons name={settings.follows.includes(showId) ? 'heart' : 'heart-outline'} size={26} color={colors.red} />
-            </Pressable>
-          )}
-        </View>
-
-        <View style={[ui.row, { justifyContent: 'center', marginVertical: 8 }]}>
-          <Pressable onPress={togglePlay} accessibilityRole="button" accessibilityLabel={playing ? t('pause') : t('play')}
-            style={[styles.play, { backgroundColor: colors.greenDark }]}>
-            {mode === 'listen' && liveAudio && state === 'buffering' ? <ActivityIndicator color="#fff" size="large" />
-              : <Ionicons name={playing ? 'pause' : 'play'} size={40} color="#fff" />}
-          </Pressable>
-        </View>
-        {reconnecting && <T muted size={13} style={{ textAlign: 'center' }}>{t('nReconnecting')}</T>}
-        {!!song && (
-          <View style={[ui.row, { justifyContent: 'center' }]}>
-            {!nowPlaying.override && !!nowPlaying.current?.art && (
-              <Image source={{ uri: nowPlaying.current.art }} style={{ width: 56, height: 56, borderRadius: 6 }} accessibilityIgnoresInvertColors />
+        {mode === 'watch' ? (
+          // Watch: the video takes the place of the audio player.
+          <LiveVideo url={config.liveVideoUrl} playing={videoPlaying} onError={() => setVideoPlaying(false)} />
+        ) : (
+          <Animated.View style={{ opacity: fade, minHeight: 150, justifyContent: 'center' }}>
+            {showCover && cover ? (
+              <View style={{ alignItems: 'center', gap: 8 }}>
+                <Image source={{ uri: cover }} style={styles.cover} contentFit="cover" accessibilityLabel={song} />
+                <T bold size={16} style={{ textAlign: 'center' }}>{song}</T>
+              </View>
+            ) : (
+              <View style={{ gap: 6 }}>
+                <View style={ui.row}>
+                  <View style={[styles.pill, { backgroundColor: colors.red }]}><T bold size={11} style={{ color: '#fff' }}>● {t('livePill')}</T></View>
+                  <T muted size={13}>{t('onAirNow')}</T>
+                </View>
+                {!!current?.[4]?.image && (
+                  <Image source={{ uri: current[4].image }} style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 10 }} contentFit="cover" accessibilityLabel={title} />
+                )}
+                <View style={[ui.row, { alignItems: 'flex-start' }]}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <T bold size={20}>{title}</T>
+                    {!!desc && <T muted>{desc}</T>}
+                    {!!presenters && <T muted size={13}>{presenters}</T>}
+                  </View>
+                  {!!showId && (
+                    <Pressable onPress={() => toggleFollow(showId)} accessibilityRole="button"
+                      accessibilityLabel={settings.follows.includes(showId) ? t('following') : t('follow')} hitSlop={10}>
+                      <Ionicons name={settings.follows.includes(showId) ? 'heart' : 'heart-outline'} size={26} color={colors.red} />
+                    </Pressable>
+                  )}
+                </View>
+              </View>
             )}
-            <T size={14} style={{ flexShrink: 1 }}>♪ {song}</T>
+          </Animated.View>
+        )}
+
+        {mode === 'watch' ? (
+          !!title && <T bold size={16}>{title}</T>
+        ) : (
+          <View style={[ui.row, { justifyContent: 'center', marginVertical: 8 }]}>
+            <Pressable onPress={togglePlay} accessibilityRole="button" accessibilityLabel={playing ? t('pause') : t('play')}
+              style={[styles.play, { backgroundColor: colors.greenDark }]}>
+              {liveAudio && state === 'buffering' ? <ActivityIndicator color="#fff" size="large" />
+                : <Ionicons name={playing ? 'pause' : 'play'} size={40} color="#fff" />}
+            </Pressable>
           </View>
         )}
+        {reconnecting && <T muted size={13} style={{ textAlign: 'center' }}>{t('nReconnecting')}</T>}
+        {!!song && !(showCover && cover) && <T size={14} style={{ textAlign: 'center' }}>♪ {song}</T>}
         {next && (
           <T muted size={13} style={{ textAlign: 'center' }}>
             {t('upNext')}: {next[0]}{nextTomorrow ? ` (${t('tomorrow')})` : ''} · {pick(lang, next[2], next[4]?.it?.title)}
@@ -164,15 +188,16 @@ export default function LiveScreen() {
         </Pressable>
       )}
 
+      {(!!studio.phone || !!studio.sms || !!studio.whatsapp) && (
       <Card>
         <T bold>{t('talkStudio')}</T>
         <View style={[ui.row, { flexWrap: 'wrap' }]}>
           {!!studio.phone && <Button label={t('call')} onPress={() => Linking.openURL(`tel:${studio.phone}`)} />}
           {!!studio.sms && <Button kind="secondary" label={t('text')} onPress={() => Linking.openURL(`sms:${studio.sms}`)} />}
           {!!studio.whatsapp && <Button kind="secondary" label="WhatsApp" onPress={() => Linking.openURL(`https://wa.me/${studio.whatsapp!.replace(/\D/g, '')}`)} />}
-          {!studio.phone && !studio.sms && !studio.whatsapp && <T muted size={13}>Studio numbers are set in the CMS (Live stream page).</T>}
         </View>
       </Card>
+      )}
 
       <Card>
         <T bold>{t('sleep')}</T>
@@ -195,8 +220,14 @@ export default function LiveScreen() {
       {nowPlaying.recent.length > 0 && (
         <Card>
           <T bold>{t('recent')}</T>
-          {nowPlaying.recent.slice(0, 8).map((s, i) => (
-            <T key={i} muted size={14}>{s.at ? `${songTime(s.at, config.timeZone)}  ` : ''}{s.artist} – {s.title}</T>
+          {nowPlaying.recent.map((s, i) => (
+            <View key={i} style={ui.row}>
+              <Image source={s.art ? { uri: s.art } : logo} style={[styles.thumb, { backgroundColor: '#fff' }]} contentFit={s.art ? 'cover' : 'contain'} />
+              <View style={{ flex: 1 }}>
+                <T size={15} numberOfLines={1}>{s.title}</T>
+                <T muted size={13} numberOfLines={1}>{s.artist}</T>
+              </View>
+            </View>
           ))}
         </Card>
       )}
@@ -219,4 +250,6 @@ export default function LiveScreen() {
 const styles = StyleSheet.create({
   pill: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 },
   play: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center' },
+  cover: { width: 200, height: 200, borderRadius: 10 },
+  thumb: { width: 48, height: 48, borderRadius: 6 },
 });

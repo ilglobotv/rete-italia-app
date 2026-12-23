@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { CMS_URL, DEFAULT_CONFIG, NOW_PLAYING_SECONDS, feedUrl } from './config';
-import { findCover } from './cover';
+import { findCover, isJingle } from './cover';
 import { DEMO_NOTICES, DEMO_NOWPLAYING, DEMO_PODCASTS, DEMO_SCHEDULE } from './demo';
 import { load, save } from './storage';
 import type { AppConfig, CatchupItem, Notice, NowPlaying, Podcast, Schedule } from './types';
@@ -61,22 +61,24 @@ const ContentContext = createContext<Content | null>(null);
 
 export function ContentProvider({ children }: { children: ReactNode }) {
   const [config, setConfig] = useState<AppConfig>(DEFAULT_CONFIG);
-  const [schedule, setSchedule] = useState<Schedule>(DEMO_SCHEDULE);
-  const [notices, setNotices] = useState<Notice[]>(DEMO_NOTICES);
-  const [podcasts, setPodcasts] = useState<Podcast[]>(DEMO_PODCASTS);
-  const [nowPlaying, setNowPlaying] = useState<NowPlaying>(DEMO_NOWPLAYING);
+  // With a CMS, start empty (never sample text) and fill from the copy kept on the phone, then from the network.
+  const [schedule, setSchedule] = useState<Schedule>(CMS_URL ? {} : DEMO_SCHEDULE);
+  const [notices, setNotices] = useState<Notice[]>(CMS_URL ? [] : DEMO_NOTICES);
+  const [podcasts, setPodcasts] = useState<Podcast[]>(CMS_URL ? [] : DEMO_PODCASTS);
+  const [nowPlaying, setNowPlaying] = useState<NowPlaying>(CMS_URL ? { current: null, recent: [] } : DEMO_NOWPLAYING);
   const [catchup, setCatchup] = useState<Map<string, CatchupItem>>(new Map());
   const [demo, setDemo] = useState(!CMS_URL);
   const [loading, setLoading] = useState(true);
   const lastRefresh = useRef(0);
+  const loaded = useRef(false);
 
   const refresh = useCallback(async () => {
     lastRefresh.current = Date.now();
     const [c, s, n, p] = await Promise.all([
       feed<Partial<AppConfig>>('config', {}),
-      feed<Schedule>('schedule', DEMO_SCHEDULE),
-      feed<Notice[]>('notices', DEMO_NOTICES),
-      feed<Podcast[]>('podcasts', DEMO_PODCASTS),
+      feed<Schedule>('schedule', CMS_URL ? {} : DEMO_SCHEDULE),
+      feed<Notice[]>('notices', CMS_URL ? [] : DEMO_NOTICES),
+      feed<Podcast[]>('podcasts', CMS_URL ? [] : DEMO_PODCASTS),
     ]);
     // Empty values in the CMS config keep the built-in defaults (e.g. the stream URLs).
     const merged = { ...DEFAULT_CONFIG };
@@ -85,6 +87,7 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     if (!/^https?:\/\//i.test(merged.liveAudioUrl)) merged.liveAudioUrl = DEFAULT_CONFIG.liveAudioUrl;
     else if (/^https?:\/\/[^/]+\/?$/i.test(merged.liveAudioUrl)) merged.liveAudioUrl = merged.liveAudioUrl.replace(/\/?$/, '/stream');
     if (!/^https:\/\//i.test(merged.liveVideoUrl)) merged.liveVideoUrl = DEFAULT_CONFIG.liveVideoUrl;
+    loaded.current = true;
     setConfig(merged);
     setSchedule(s.data);
     setNotices(n.data);
@@ -104,6 +107,11 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     try {
       const np = normaliseNowPlaying(await getJson(url, 8000));
       if (np.current && !np.current.art) np.current = { ...np.current, art: await findCover(np.current.artist, np.current.title) };
+      // Recently played: songs only (no jingles or station IDs), with covers.
+      np.recent = await Promise.all(
+        np.recent.filter((s) => !isJingle(s.artist)).slice(0, 6)
+          .map(async (s) => (s.art ? s : { ...s, art: await findCover(s.artist, s.title) })),
+      );
       setNowPlaying(np);
     } catch {
       /* keep the last song */
@@ -112,6 +120,11 @@ export function ContentProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // Loading the feeds on start is the external sync this effect exists for.
+    // Show the last copy kept on the phone straight away, before the network answers.
+    if (CMS_URL) {
+      load<Schedule | null>('feed:schedule', null).then((s) => s && !loaded.current && setSchedule(s));
+      load<Podcast[] | null>('feed:podcasts', null).then((p) => p && !loaded.current && setPodcasts(p));
+    }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     refresh();
     pollNowPlaying();

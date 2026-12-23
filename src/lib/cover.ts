@@ -5,6 +5,9 @@
 const cache = new Map<string, string>();
 const SKIP = /^(rete ?italia|sconosciuto|unknown|buon_natale)$/i;
 
+/** Station IDs, jingles and untitled entries in the song feed. */
+export const isJingle = (artist: string) => !artist.trim() || SKIP.test(artist.trim());
+
 export async function findCover(artist: string, title: string): Promise<string> {
   if (!artist || !title || SKIP.test(artist.trim())) return '';
   const key = `${artist}|${title}`.toLowerCase();
