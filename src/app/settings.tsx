@@ -38,6 +38,7 @@ export default function SettingsScreen() {
       <Card style={{ gap: 12 }}>
         <T bold>{t('playback')}</T>
         {toggle('videoWifiOnly', t('wifiVideo'))}
+        {toggle('autoplayLive', t('autoplayLive'))}
         {toggle('autoplayNext', t('autoplay'))}
       </Card>
       <Card style={{ gap: 12 }}>

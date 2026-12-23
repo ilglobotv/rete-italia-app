@@ -9,6 +9,7 @@ import { AdSlot } from '@/components/AdSlot';
 import { LiveVideo } from '@/components/LiveVideo';
 import { Button, Card, Chip, Page, T, styles as ui } from '@/components/ui';
 import { useContent } from '@/lib/content';
+import { songLine } from '@/lib/cover';
 import { pick } from '@/lib/i18n';
 import { LIVE_TRACK_ID, playLive, setReconnectListener, setSleepTimer, sleepEndsAt } from '@/lib/player';
 import { minutesLeft, onAirAndNext } from '@/lib/schedule';
@@ -43,8 +44,12 @@ export default function LiveScreen() {
   const showId = current?.[4]?.id;
   // Nothing until the timetable has loaded, rather than placeholder text.
   const title = current ? pick(lang, current[2], current[4]?.it?.title) : loading ? '' : 'Rete Italia';
-  const desc = current ? pick(lang, current[3], current[4]?.it?.desc) : '';
-  const presenters = current?.[4]?.presenters?.join(', ');
+  // Drop lines that only repeat the title (e.g. "Musica Italiana" three times).
+  const same = (a?: string, b?: string) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+  const rawDesc = current ? pick(lang, current[3], current[4]?.it?.desc) : '';
+  const desc = same(rawDesc, title) ? '' : rawDesc;
+  const rawPresenters = current?.[4]?.presenters?.join(', ');
+  const presenters = same(rawPresenters, title) || same(rawPresenters, desc) ? '' : rawPresenters;
 
   async function canPlayVideo() {
     if (!settings.videoWifiOnly) return true;
@@ -86,7 +91,8 @@ export default function LiveScreen() {
     ...(current ? [{ label: t('sleepEnd'), minutes: minutesLeft(current, minutes) }] : []),
   ];
   // Listen: the player box alternates between the programme on air and the album cover of the song playing.
-  const cover = !nowPlaying.override ? nowPlaying.current?.art ?? '' : '';
+  const song = songLine(nowPlaying);
+  const cover = song && !nowPlaying.override ? nowPlaying.current?.art ?? '' : '';
   const [coverTurn, setCoverTurn] = useState(false);
   const [fade] = useState(() => new Animated.Value(1));
   const rotating = !!cover && mode === 'listen';
@@ -105,7 +111,6 @@ export default function LiveScreen() {
   const [sleepChoice, setSleepChoice] = useState<string>(sleepEndsAt ? '' : t('sleepOff'));
 
   const studio = config.studio;
-  const song = nowPlaying.override || (nowPlaying.current ? `${nowPlaying.current.artist} – ${nowPlaying.current.title}` : '');
   const banner = config.banner;
 
   return (
@@ -134,9 +139,6 @@ export default function LiveScreen() {
                   <View style={[styles.pill, { backgroundColor: colors.red }]}><T bold size={11} style={{ color: '#fff' }}>● {t('livePill')}</T></View>
                   <T muted size={13}>{t('onAirNow')}</T>
                 </View>
-                {!!current?.[4]?.image && (
-                  <Image source={{ uri: current[4].image }} style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 10 }} contentFit="cover" accessibilityLabel={title} />
-                )}
                 <View style={[ui.row, { alignItems: 'flex-start' }]}>
                   <View style={{ flex: 1, gap: 2 }}>
                     <T bold size={20}>{title}</T>

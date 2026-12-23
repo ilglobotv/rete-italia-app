@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { TrackPlayer, useNowPlaying, useOnPlaybackStateChange } from 'react-native-nitro-player';
 import { T } from '@/components/ui';
 import { useContent } from '@/lib/content';
+import { songLine } from '@/lib/cover';
 import { pick } from '@/lib/i18n';
 import { LIVE_TRACK_ID, playLive } from '@/lib/player';
 import { onAirAndNext } from '@/lib/schedule';
@@ -20,7 +21,7 @@ export default function CarMode() {
   const { currentTrack } = useNowPlaying();
   const playing = currentTrack?.id === LIVE_TRACK_ID && (state === 'playing' || state === 'buffering');
   const { current } = onAirAndNext(schedule, config.timeZone);
-  const song = nowPlaying.current ? `${nowPlaying.current.artist} – ${nowPlaying.current.title}` : '';
+  const song = songLine(nowPlaying);
 
   return (
     <SafeAreaView style={[styles.wrap, { backgroundColor: '#000' }]}>

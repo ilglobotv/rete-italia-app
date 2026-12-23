@@ -3,11 +3,14 @@ import * as Notifications from 'expo-notifications';
 import { useEffect, useRef } from 'react';
 import { useContent } from '@/lib/content';
 import { updateCarScreens } from '@/lib/car';
+import { songLine } from '@/lib/cover';
 import { pick } from '@/lib/i18n';
-import { prepareCatchupWeek, prepareLive, preparePodcasts, reconnectNow, setLiveMetadata } from '@/lib/player';
+import { playLive, prepareCatchupWeek, prepareLive, preparePodcasts, reconnectNow, setLiveMetadata } from '@/lib/player';
 import { openNotificationLink, syncPushRegistration } from '@/lib/push';
 import { onAirAndNext } from '@/lib/schedule';
 import { useSettings } from '@/lib/settings';
+
+let autoStarted = false;
 
 /** Keeps the player, car screens and push registration in step with the CMS content and settings. Renders nothing. */
 export function AppBridge() {
@@ -22,6 +25,11 @@ export function AppBridge() {
     let cancelled = false;
     (async () => {
       await prepareLive(config.liveAudioUrl, config.liveAudioBackupUrl);
+      // Start the radio by itself once per app launch (Settings → Play the radio when the app opens).
+      if (!autoStarted && ready && settings.autoplayLive) {
+        autoStarted = true;
+        playLive().catch(() => {});
+      }
       await preparePodcasts(podcasts);
       await prepareCatchupWeek([...catchup.values()], (x) => ({
         title: pick(lang, x.title, x.titleIt),
@@ -32,12 +40,12 @@ export function AppBridge() {
     return () => {
       cancelled = true;
     };
-  }, [config.liveAudioUrl, config.liveAudioBackupUrl, podcasts, catchup, lang, onAirTitle]);
+  }, [ready, settings.autoplayLive, config.liveAudioUrl, config.liveAudioBackupUrl, podcasts, catchup, lang, onAirTitle]);
 
   // Lock screen / car display: song when the station sends one, otherwise the show on air.
   useEffect(() => {
-    const song = nowPlaying.override || (nowPlaying.current ? [nowPlaying.current.artist, nowPlaying.current.title].filter(Boolean).join(' – ') : '');
-    const art = !nowPlaying.override ? nowPlaying.current?.art ?? '' : '';
+    const song = songLine(nowPlaying);
+    const art = song && !nowPlaying.override ? nowPlaying.current?.art ?? '' : '';
     setLiveMetadata(song || onAirTitle || 'Rete Italia', song ? onAirTitle || 'Rete Italia' : 'Rete Italia', art).catch(() => {});
   }, [nowPlaying, onAirTitle]);
 

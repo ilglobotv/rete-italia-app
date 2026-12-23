@@ -12,6 +12,8 @@ export interface Settings {
   theme: 'auto' | 'dark' | 'light';
   videoWifiOnly: boolean;
   autoplayNext: boolean;
+  /** Start live radio as soon as the app opens. */
+  autoplayLive: boolean;
   notifyShows: boolean;
   notifyNews: boolean;
   /** Show ids (timetable slot id / podcast showId) the listener follows. */
@@ -20,7 +22,7 @@ export interface Settings {
 
 const deviceLang: Lang = getLocales()[0]?.languageCode === 'it' ? 'it' : 'en';
 const DEFAULTS: Settings = {
-  lang: deviceLang, textScale: 1, theme: 'auto', videoWifiOnly: true, autoplayNext: true,
+  lang: deviceLang, textScale: 1, theme: 'auto', videoWifiOnly: true, autoplayNext: true, autoplayLive: true,
   notifyShows: true, notifyNews: true, follows: [],
 };
 
