@@ -22,6 +22,7 @@ export interface AppConfig {
   };
   banner: { title: Bilingual; sub?: Bilingual; color?: string; image?: string; link?: string } | null;
   reviews: { name: string; rating: number; text: string }[];
+  social?: { facebook?: string; instagram?: string };
   catchupIndexUrl?: string;
   feedbackEndpoint?: string;
   devicesEndpoint?: string;
@@ -84,6 +85,17 @@ export interface CatchupItem {
   video?: string;
   audio?: string;
   image?: string;
+}
+
+/** Latest Facebook / Instagram posts, fetched by the website backend from Meta (feed/social.json). */
+export interface SocialPost {
+  id: string;
+  source: 'facebook' | 'instagram';
+  text?: string;
+  image?: string; // photo, or the video's thumbnail
+  video?: boolean;
+  link: string; // permalink on Facebook / Instagram
+  date?: string; // ISO
 }
 
 export interface Song { artist: string; title: string; art?: string; at?: string }

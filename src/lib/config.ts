@@ -8,7 +8,7 @@ import type { AppConfig } from './types';
  */
 export const CMS_URL = (process.env.EXPO_PUBLIC_CMS_URL ?? '').replace(/\/+$/, '');
 
-export const feedUrl = (name: 'config' | 'schedule' | 'notices' | 'podcasts' | 'nowplaying') =>
+export const feedUrl = (name: 'config' | 'schedule' | 'notices' | 'podcasts' | 'nowplaying' | 'social') =>
   CMS_URL ? `${CMS_URL}/feed/${name}.json` : '';
 
 /** Used until the CMS answers, and whenever it can't be reached. */
@@ -23,6 +23,8 @@ export const DEFAULT_CONFIG: AppConfig = {
   studio: {},
   ads: { networkCode: '', units: { leaderboard: 'reteitalia/leaderboard', mrec: 'reteitalia/mrec', tower: 'reteitalia/tower' }, minRefreshSeconds: 30 },
   banner: null,
+  // The station's pages (from reteitalia.com.au). The website's App admin can change them.
+  social: { facebook: 'https://www.facebook.com/reteitalia', instagram: 'https://www.instagram.com/reteitaliaaustralia' },
   reviews: [],
   // Replays of finished shows (7 days), written by the catch-up job next to the recordings.
   catchupIndexUrl: 'https://d3k8wzt41aflvx.cloudfront.net/RETEITALIATV/catchup/index.json',

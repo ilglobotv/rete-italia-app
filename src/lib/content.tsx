@@ -4,7 +4,7 @@ import { CMS_URL, DEFAULT_CONFIG, NOW_PLAYING_SECONDS, feedUrl } from './config'
 import { findCover, isJingle } from './cover';
 import { DEMO_NOTICES, DEMO_NOWPLAYING, DEMO_PODCASTS, DEMO_SCHEDULE } from './demo';
 import { load, save } from './storage';
-import type { AppConfig, CatchupItem, Notice, NowPlaying, Podcast, Schedule } from './types';
+import type { AppConfig, CatchupItem, Notice, NowPlaying, Podcast, Schedule, SocialPost } from './types';
 
 const REFRESH_MS = 10 * 60 * 1000;
 
@@ -53,6 +53,7 @@ type Content = {
   nowPlaying: NowPlaying;
   /** Catch-up replays keyed by `date|from|title` (as the web prototype matches them to timetable slots). */
   catchup: Map<string, CatchupItem>;
+  social: SocialPost[];
   demo: boolean;
   loading: boolean;
   refresh: () => Promise<void>;
@@ -66,6 +67,7 @@ export function ContentProvider({ children }: { children: ReactNode }) {
   const [notices, setNotices] = useState<Notice[]>(CMS_URL ? [] : DEMO_NOTICES);
   const [podcasts, setPodcasts] = useState<Podcast[]>(CMS_URL ? [] : DEMO_PODCASTS);
   const [nowPlaying, setNowPlaying] = useState<NowPlaying>(CMS_URL ? { current: null, recent: [] } : DEMO_NOWPLAYING);
+  const [social, setSocial] = useState<SocialPost[]>([]);
   const [catchup, setCatchup] = useState<Map<string, CatchupItem>>(new Map());
   const [demo, setDemo] = useState(!CMS_URL);
   const [loading, setLoading] = useState(true);
@@ -74,11 +76,12 @@ export function ContentProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     lastRefresh.current = Date.now();
-    const [c, s, n, p] = await Promise.all([
+    const [c, s, n, p, so] = await Promise.all([
       feed<Partial<AppConfig>>('config', {}),
       feed<Schedule>('schedule', CMS_URL ? {} : DEMO_SCHEDULE),
       feed<Notice[]>('notices', CMS_URL ? [] : DEMO_NOTICES),
       feed<Podcast[]>('podcasts', CMS_URL ? [] : DEMO_PODCASTS),
+      feed<SocialPost[]>('social', []),
     ]);
     // Empty values in the CMS config keep the built-in defaults (e.g. the stream URLs).
     const merged = { ...DEFAULT_CONFIG };
@@ -92,6 +95,7 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     setSchedule(s.data);
     setNotices(n.data);
     setPodcasts(p.data);
+    setSocial(Array.isArray(so.data) ? so.data : []);
     setDemo(!c.live && !s.live);
     if (merged.catchupIndexUrl) {
       getJson<{ items?: CatchupItem[] }>(merged.catchupIndexUrl)
@@ -144,8 +148,8 @@ export function ContentProvider({ children }: { children: ReactNode }) {
   }, [refresh, pollNowPlaying]);
 
   const value = useMemo(
-    () => ({ config, schedule, notices, podcasts, nowPlaying, catchup, demo, loading, refresh }),
-    [config, schedule, notices, podcasts, nowPlaying, catchup, demo, loading, refresh],
+    () => ({ config, schedule, notices, podcasts, nowPlaying, catchup, social, demo, loading, refresh }),
+    [config, schedule, notices, podcasts, nowPlaying, catchup, social, demo, loading, refresh],
   );
   return <ContentContext.Provider value={value}>{children}</ContentContext.Provider>;
 }
