@@ -17,7 +17,8 @@ const config: ExpoConfig = {
   // Must match the project on expo.dev.
   slug: 'il-globo',
   scheme: 'reteitalia',
-  version: '1.0.0',
+  // Higher than the old App Store app (2.0), which this one replaces.
+  version: '3.0.0',
   orientation: 'default',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',

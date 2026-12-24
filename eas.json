@@ -28,11 +28,16 @@
       "autoIncrement": true,
       "env": {
         "CARPLAY": "0",
-        "EXPO_PUBLIC_CMS_URL": "https://reteitalia.com.au/api/app"
+        "EXPO_PUBLIC_CMS_URL": "https://reteitalia.com.au/api/app",
+        "IOS_BUNDLE_ID": "com.xdevel.reteitaliaau"
       }
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "ascAppId": "1445988538"
+      }
+    }
   }
 }
