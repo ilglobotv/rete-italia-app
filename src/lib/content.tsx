@@ -45,6 +45,17 @@ function normaliseNowPlaying(raw: any): NowPlaying {
   return { current: raw?.current ?? null, recent: Array.isArray(raw?.recent) ? raw.recent : [], listeners: raw?.listeners, override: raw?.override ?? null };
 }
 
+/** CMS config over the built-in defaults. Empty values keep the defaults (e.g. the stream URLs). */
+function mergeConfig(data: Partial<AppConfig>): AppConfig {
+  const merged = { ...DEFAULT_CONFIG };
+  for (const [k, v] of Object.entries(data)) if (v !== '' && v != null) (merged as any)[k] = v;
+  // Audio may be http (Shoutcast; the app allows plain http for media). A bare Shoutcast address gets its /stream path.
+  if (!/^https?:\/\//i.test(merged.liveAudioUrl)) merged.liveAudioUrl = DEFAULT_CONFIG.liveAudioUrl;
+  else if (/^https?:\/\/[^/]+\/?$/i.test(merged.liveAudioUrl)) merged.liveAudioUrl = merged.liveAudioUrl.replace(/\/?$/, '/stream');
+  if (!/^https:\/\//i.test(merged.liveVideoUrl)) merged.liveVideoUrl = DEFAULT_CONFIG.liveVideoUrl;
+  return merged;
+}
+
 type Content = {
   config: AppConfig;
   schedule: Schedule;
@@ -56,6 +67,7 @@ type Content = {
   social: SocialPost[];
   demo: boolean;
   loading: boolean;
+  configReady: boolean;
   refresh: () => Promise<void>;
 };
 const ContentContext = createContext<Content | null>(null);
@@ -71,6 +83,8 @@ export function ContentProvider({ children }: { children: ReactNode }) {
   const [catchup, setCatchup] = useState<Map<string, CatchupItem>>(new Map());
   const [demo, setDemo] = useState(!CMS_URL);
   const [loading, setLoading] = useState(true);
+  /** True once a config is known (saved copy or network), so launch decisions can be made. */
+  const [configCached, setConfigCached] = useState(false);
   const lastRefresh = useRef(0);
   const loaded = useRef(false);
 
@@ -83,13 +97,7 @@ export function ContentProvider({ children }: { children: ReactNode }) {
       feed<Podcast[]>('podcasts', CMS_URL ? [] : DEMO_PODCASTS),
       feed<SocialPost[]>('social', []),
     ]);
-    // Empty values in the CMS config keep the built-in defaults (e.g. the stream URLs).
-    const merged = { ...DEFAULT_CONFIG };
-    for (const [k, v] of Object.entries(c.data)) if (v !== '' && v != null) (merged as any)[k] = v;
-    // Audio may be http (Shoutcast; the app allows plain http for media). A bare Shoutcast address gets its /stream path.
-    if (!/^https?:\/\//i.test(merged.liveAudioUrl)) merged.liveAudioUrl = DEFAULT_CONFIG.liveAudioUrl;
-    else if (/^https?:\/\/[^/]+\/?$/i.test(merged.liveAudioUrl)) merged.liveAudioUrl = merged.liveAudioUrl.replace(/\/?$/, '/stream');
-    if (!/^https:\/\//i.test(merged.liveVideoUrl)) merged.liveVideoUrl = DEFAULT_CONFIG.liveVideoUrl;
+    const merged = mergeConfig(c.data);
     loaded.current = true;
     setConfig(merged);
     setSchedule(s.data);
@@ -128,6 +136,13 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     if (CMS_URL) {
       load<Schedule | null>('feed:schedule', null).then((s) => s && !loaded.current && setSchedule(s));
       load<Podcast[] | null>('feed:podcasts', null).then((p) => p && !loaded.current && setPodcasts(p));
+      // Saved config too, so the launch video and streams are known before the network answers.
+      load<Partial<AppConfig> | null>('feed:config', null).then((cfg) => {
+        if (cfg && !loaded.current) {
+          setConfig(mergeConfig(cfg));
+          setConfigCached(true);
+        }
+      });
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     refresh();
@@ -148,8 +163,8 @@ export function ContentProvider({ children }: { children: ReactNode }) {
   }, [refresh, pollNowPlaying]);
 
   const value = useMemo(
-    () => ({ config, schedule, notices, podcasts, nowPlaying, catchup, social, demo, loading, refresh }),
-    [config, schedule, notices, podcasts, nowPlaying, catchup, social, demo, loading, refresh],
+    () => ({ config, schedule, notices, podcasts, nowPlaying, catchup, social, demo, loading, configReady: configCached || !loading, refresh }),
+    [config, schedule, notices, podcasts, nowPlaying, catchup, social, demo, loading, configCached, refresh],
   );
   return <ContentContext.Provider value={value}>{children}</ContentContext.Provider>;
 }

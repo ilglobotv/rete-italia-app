@@ -19,6 +19,16 @@ export interface AppConfig {
     minRefreshSeconds?: number;
     /** Show the launch ad at most once every this many hours (default 4). */
     launchEveryHours?: number;
+    /**
+     * Video ad played full screen every time the app opens from scratch, before the app shows.
+     * An Ad Manager video ad unit in networkCode, the same kind ilglobo.com plays in its video player (VAST).
+     * Left out = 'video400' (ilglobo.com's video slot); '' = no launch video.
+     */
+    launchVideoUnit?: string;
+    /** Full VAST tag URL instead of the unit above (e.g. from Ad Manager > Generate tags). */
+    launchVideoTag?: string;
+    /** Seconds before Skip appears. Capped at 15 (Google Play: full-screen ads must be closeable within 15 s). Default 15. */
+    launchVideoSkipSeconds?: number;
   };
   banner: { title: Bilingual; sub?: Bilingual; color?: string; image?: string; link?: string } | null;
   reviews: { name: string; rating: number; text: string }[];

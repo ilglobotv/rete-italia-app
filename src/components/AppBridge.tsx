@@ -6,6 +6,7 @@ import { updateCarScreens } from '@/lib/car';
 import { songLine } from '@/lib/cover';
 import { pick } from '@/lib/i18n';
 import { playLive, prepareCatchupWeek, prepareLive, preparePodcasts, reconnectNow, setLiveMetadata } from '@/lib/player';
+import { launchDone } from '@/lib/launch';
 import { openNotificationLink, syncPushRegistration } from '@/lib/push';
 import { onAirAndNext } from '@/lib/schedule';
 import { useSettings } from '@/lib/settings';
@@ -28,7 +29,8 @@ export function AppBridge() {
       // Start the radio by itself once per app launch (Settings → Play the radio when the app opens).
       if (!autoStarted && ready && settings.autoplayLive) {
         autoStarted = true;
-        playLive().catch(() => {});
+        // After any launch ad, so the radio and the ad don't play over each other.
+        launchDone.then(() => playLive()).catch(() => {});
       }
       await preparePodcasts(podcasts);
       await prepareCatchupWeek([...catchup.values()], (x) => ({
