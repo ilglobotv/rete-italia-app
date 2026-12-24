@@ -56,6 +56,8 @@ function mergeConfig(data: Partial<AppConfig>): AppConfig {
   return merged;
 }
 
+const STALE_RECENT_MS = 3 * 3600 * 1000;
+
 type Content = {
   config: AppConfig;
   schedule: Schedule;
@@ -121,7 +123,10 @@ export function ContentProvider({ children }: { children: ReactNode }) {
       if (np.current && !np.current.art) np.current = { ...np.current, art: await findCover(np.current.artist, np.current.title) };
       // Recently played: songs only (no jingles or station IDs), with covers.
       np.recent = await Promise.all(
-        np.recent.filter((s) => !isJingle(s.artist)).slice(0, 6)
+        np.recent
+          // Hide titles more than 3 hours old: when the studio stops sending song titles the list would freeze.
+          .filter((s) => !s.at || Date.now() - Date.parse(s.at) < STALE_RECENT_MS || Number.isNaN(Date.parse(s.at)))
+          .filter((s) => !isJingle(s.artist, s.title)).slice(0, 6)
           .map(async (s) => (s.art ? s : { ...s, art: await findCover(s.artist, s.title) })),
       );
       setNowPlaying(np);
