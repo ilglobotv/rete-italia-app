@@ -9,7 +9,7 @@ import { Card, Chip, Page, T, styles as ui } from '@/components/ui';
 import { catchupKey, useContent } from '@/lib/content';
 import { pick } from '@/lib/i18n';
 import { playCatchup } from '@/lib/player';
-import { isOnAir, slotsFor, stationDate, stationNow } from '@/lib/schedule';
+import { addDays, isOnAir, slotsFor, stationDate, stationNow } from '@/lib/schedule';
 import { useSettings } from '@/lib/settings';
 
 export default function TimetableScreen() {
@@ -33,9 +33,13 @@ export default function TimetableScreen() {
         const extra = s[4];
         const onAir = day === now.day && isOnAir(s, now.minutes);
         const followed = !!extra?.id && settings.follows.includes(extra.id);
-        const replay = !onAir ? catchup.get(catchupKey(ymd, s[0], s[2])) : undefined;
+        // Replays are kept for 7 days, but the day chips cover Monday to Sunday of this week. So if this
+        // week's episode hasn't aired (or finished) yet, offer the same slot from a week earlier: on a Monday,
+        // Sunday's chip still reaches yesterday's shows.
+        const replay = (!onAir ? catchup.get(catchupKey(ymd, s[0], s[2])) : undefined)
+          ?? catchup.get(catchupKey(addDays(ymd, -7), s[0], s[2]));
         const showTitle = pick(settings.lang, s[2], extra?.it?.title);
-        const when = `${new Date(ymd + 'T12:00:00Z').toLocaleDateString(settings.lang, { weekday: 'short', day: 'numeric', month: 'short' })}, ${s[0]}`;
+        const when = `${new Date((replay?.date ?? ymd) + 'T12:00:00Z').toLocaleDateString(settings.lang, { weekday: 'short', day: 'numeric', month: 'short' })}, ${s[0]}`;
         return (
           <View key={i} style={{ gap: 14 }}>
             <Card style={onAir ? { borderColor: colors.green, borderWidth: 2 } : undefined}>

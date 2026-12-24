@@ -23,6 +23,13 @@ export function stationDate(timeZone: string, dayIndex: number, date = new Date(
   return d.toISOString().slice(0, 10);
 }
 
+/** The YYYY-MM-DD date n days after (or before, if negative) the given one. */
+export function addDays(ymd: string, n: number) {
+  const d = new Date(ymd + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
 export const toMinutes = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
   return (h || 0) * 60 + (m || 0);
